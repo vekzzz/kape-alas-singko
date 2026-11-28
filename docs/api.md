@@ -1,6 +1,6 @@
 # Kapé Alas-Singko — API plan
 
-The HTTP API the frontend and the staff board talk to. The database behind it is in [erd.md](erd.md).
+The HTTP API the frontend, the staff board and the admin talk to. The database behind it is in [erd.md](erd.md).
 
 ## Conventions
 
@@ -17,6 +17,8 @@ The HTTP API the frontend and the staff board talk to. The database behind it is
 `fields` appears only for validation errors (`400 VALIDATION`).
 
 - Staff routes need `Authorization: Bearer <session token>`. Missing or expired gives `401 UNAUTHENTICATED`.
+- Admin routes (`/api/v1/admin/*`) need the same token from a `manager`. A `barista` gets `403 FORBIDDEN`.
+- Admin edits send the `updatedAt` they loaded. If the row changed since, the reply is `409 EDIT_CONFLICT` with the current row in `details.current`.
 - Rate limits: `POST /orders` about 10 per minute per IP, `POST /staff/login` stricter. Over the limit gives `429 RATE_LIMITED`.
 - An order is identified by its `publicId` (128-bit random, base64url) everywhere, for customers and staff. The short `number` (`A5-K7P`) is for calling out at the counter and repeats every day, so it is never used to look an order up.
 
@@ -33,13 +35,13 @@ Everything the menu stage needs, nested, with an `ETag` (`If-None-Match` gives `
   "items": [{
     "id": "latte", "groupId": "espresso", "name": "Latte", "description": "…", "note": null,
     "basePriceCentavos": 17000, "tone": "#dba785", "stageBackground": "#dca845", "stageInk": "#2b1400",
-    "art": "cup", "coffeeRatio": null, "icedOnly": false, "isSoldOut": false,
+    "art": "cup", "coffeeRatio": null, "icedOnly": false, "isSoldOut": false, "remaining": null,
     "options": [{ "optionGroupId": "size", "defaultValueId": 1 }]
   }]
 }
 ```
 
-Only active items are returned. The client sorts groups by `morningPosition` or `afternoonPosition` depending on the Manila hour (11 AM to 6 PM is the afternoon order).
+Only active items, groups and option values are returned. `isSoldOut` is true when staff marked the item sold out or its stock count is 0. `remaining` is the stock count only when it is 3 or less (the menu shows "Only 2 left"); above that, and for items that are not counted, it is `null`. The client sorts groups by `morningPosition` or `afternoonPosition` depending on the Manila hour (11 AM to 6 PM is the afternoon order).
 
 ### `GET /api/v1/shop`
 
@@ -101,6 +103,7 @@ Reply `201`:
 | --- | --- | --- |
 | `PRICE_CHANGED` | `expectedTotalCentavos` does not match the recomputed total | refetch menu, show the new total |
 | `ITEM_UNAVAILABLE` | an item or option is sold out, inactive or unknown (names listed in `error.details`) | refetch menu, drop or edit the line |
+| `NOT_ENOUGH_STOCK` | a counted item has fewer left than ordered; `details.items: [{ itemId, name, available }]` | refetch menu, offer to lower the quantity |
 | `SLOT_UNAVAILABLE` | `pickupAt` is not a valid slot any more | refetch slots, ask to pick again |
 | `ORDERS_PAUSED` | `acceptingOrders` is false | show the paused message |
 
@@ -112,7 +115,7 @@ Same shape as the `201` reply, with the current `status`, `cancelReason` (when c
 
 ### `POST /api/v1/orders/:publicId/cancel`
 
-Allowed only while the status is `received`. Writes a `cancelled` event with actor `customer` and `cancel_reason = customer_request`. Later states reply `409 CANNOT_CANCEL`. Returns the order.
+Allowed only while the status is `received`. Writes a `cancelled` event with actor `customer` and `cancel_reason = customer_request`. Any cancel, by anyone, puts counted stock back. Later states reply `409 CANNOT_CANCEL`. Returns the order.
 
 ## Staff
 
@@ -138,7 +141,7 @@ Orders for one business day (default today in Manila), soonest pickup first, wit
 { "from": "preparing", "to": "ready" }
 ```
 
-For cancelling, `{ "from": "received", "to": "cancelled", "reason": "sold_out" }` with `reason` one of `sold_out`, `customer_request`, `no_show`, `other`.
+For cancelling, `{ "from": "received", "to": "cancelled", "reason": "sold_out" }` with `reason` one of `sold_out`, `customer_request`, `no_show`, `shop_closed`, `other`. The tracker shows `shop_closed` as "The shop is closed then. Sorry."
 
 Allowed moves: one step forward (`received → preparing → ready → collected`), one step back (undo a mis-tap), and `cancelled` from any state before `collected`. The update only applies `WHERE status = from`. If someone else changed it first, the reply is `409 STATUS_CONFLICT` with the current order. Each change writes an event with actor `staff` and the staff id. Anything else is `400 INVALID_TRANSITION`.
 
@@ -148,11 +151,158 @@ Allowed moves: one step forward (`received → preparing → ready → collected
 
 ### `PATCH /api/v1/staff/menu-items/:id`
 
-`{ "isSoldOut": true }`. The only menu field staff can change in v1.
+`{ "isSoldOut": true }` or `{ "stockQuantity": 12 }` (0 to 999, or `null` to stop counting). Both roles can use it; these are the only menu fields the board changes. Each change writes an `audit_log` row. The board's sold-out panel shows the count with − / + and a "set" field next to the switch.
 
 ### `PATCH /api/v1/staff/shop`
 
-`{ "acceptingOrders": false }` pauses or resumes online orders.
+`{ "acceptingOrders": false }` pauses or resumes online orders. Audited.
+
+### `POST /api/v1/staff/me/password`
+
+`{ "currentPassword": "…", "newPassword": "…" }` (new one at least 10 characters). Any role. Keeps the current session and revokes the others. A wrong current password gives `400 VALIDATION` on `fields.currentPassword`.
+
+## Admin
+
+Everything under `/api/v1/admin` is for managers only and lives behind the same sign-in as the board. Every write records one `audit_log` row in the same transaction. Lists are small enough to return whole, except order history and the audit log, which page with an opaque `cursor` (50 per page, newest first; the reply carries `nextCursor`, `null` on the last page).
+
+Limits live in `packages/contract` so the forms and the API check the same rules: item name 1 to 40 characters, description up to 200, note up to 80, price ₱0 to ₱10,000, option price delta ₱0 to ₱1,000, stock 0 to 999.
+
+New error codes:
+
+| Code | When |
+| --- | --- |
+| `403 FORBIDDEN` | a barista calls an admin route |
+| `409 EDIT_CONFLICT` | the `updatedAt` sent is not the row's current one; `details.current` is the row |
+| `409 LAST_MANAGER` | the change would leave no active manager, or a manager tries to deactivate or demote themselves |
+| `409 EMAIL_TAKEN` | another staff member has that email |
+| `409 IN_USE` | archiving an option value that is an item's default, or a menu group that still has active items; `details` names them |
+| `409 ORDERS_AFFECTED` | an hours or closure change would leave booked orders outside opening time; `details.orders` lists them. Resend with `"confirm": true` to save anyway |
+
+### Today
+
+`GET /admin/today` drives the home page:
+
+```json
+{
+  "date": "2026-11-28", "acceptingOrders": true,
+  "orders": 42, "revenueCentavos": 812000, "unpaidCollected": 2, "open": 5,
+  "lowStock": [{ "itemId": "ensaymada", "name": "Ensaymada", "remaining": 2 }],
+  "soldOut": [{ "itemId": "cold-brew", "name": "Cold brew" }]
+}
+```
+
+Revenue counts `collected` orders that are paid, by business date. `open` is `received`, `preparing` and `ready`. `lowStock` is counted items with 3 or fewer left.
+
+### Staff
+
+| Endpoint | What |
+| --- | --- |
+| `GET /admin/staff` | Everyone, active or not: `id, name, email, role, isActive, createdAt, updatedAt`. |
+| `POST /admin/staff` `{ name, email, role }` | Creates the account with a random password. Replies `{ staff, password }`; the password is shown once and never stored in plain text. |
+| `PATCH /admin/staff/:id` `{ name?, email?, role?, isActive?, updatedAt }` | Email is lower-cased and unique. `isActive: false` revokes every session at once. `LAST_MANAGER` guards the last manager and yourself. |
+| `POST /admin/staff/:id/reset-password` | New random password, replies `{ password }` once, revokes that person's sessions. Audited as `reset_password` without the value. |
+
+### Menu
+
+`GET /admin/menu` returns the whole menu, archived rows included, with `isActive`, `stockQuantity` and `updatedAt` on each row, plus `looks` (the preset palette, see below).
+
+**Items.**
+
+| Endpoint | What |
+| --- | --- |
+| `POST /admin/menu-items` | Body as below without `updatedAt`. The `id` slug is made from the name (`spanish-latte`, then `spanish-latte-2` on a clash) and never changes, even after a rename. New items go last in their group. |
+| `PATCH /admin/menu-items/:id` | Any of the fields below, plus `updatedAt`. `isActive: false` archives, `true` restores. |
+| `POST /admin/menu-items/:id/move` `{ "direction": "up" \| "down" }` | Swaps `position` with the neighbour in the same group. No `updatedAt`; moving the first item up is a no-op. |
+
+```json
+{
+  "groupId": "espresso", "name": "Spanish latte", "description": "…", "note": null,
+  "basePriceCentavos": 18000, "look": "honey", "art": "cup", "coffeeRatio": 0.4,
+  "icedOnly": false, "isSoldOut": false, "stockQuantity": null,
+  "options": [{ "optionGroupId": "size", "defaultValueId": 1 }, { "optionGroupId": "milk", "defaultValueId": 5 }],
+  "updatedAt": "2026-11-28T00:00:00.000Z"
+}
+```
+
+`look` names a preset from `ITEM_LOOKS` in the contract: one `{ tone, stageBackground, stageInk }` set per name, taken from the colours the seeded menu already uses, so every existing item has a preset. Free hex values are refused. `art` is one of the fixed drawings. `options` replaces the item's option groups as a whole; each `defaultValueId` must belong to its group.
+
+**Option groups and values.**
+
+| Endpoint | What |
+| --- | --- |
+| `POST /admin/option-groups` `{ id, label, kind }` | `id` is a slug (`syrup`). Goes last. |
+| `PATCH /admin/option-groups/:id` `{ label?, updatedAt }` | `kind` is fixed once created. |
+| `POST /admin/option-groups/:id/move` `{ direction }` | Reorder groups. |
+| `POST /admin/option-groups/:id/values` `{ code, label, priceDeltaCentavos }` | `code` unique within the group. Goes last. |
+| `PATCH /admin/option-values/:id` `{ label?, priceDeltaCentavos?, isActive?, updatedAt }` | Archiving a default gives `IN_USE`. Archived values disappear from the menu; an order sent with one gets `ITEM_UNAVAILABLE`. |
+| `POST /admin/option-values/:id/move` `{ direction }` | Reorder within the group. |
+
+Option groups are never archived; an unused group is simply attached to no item.
+
+**Menu groups.**
+
+| Endpoint | What |
+| --- | --- |
+| `POST /admin/menu-groups` `{ id, name, tagline }` | Goes last in both orders. |
+| `PATCH /admin/menu-groups/:id` `{ name?, tagline?, isActive?, updatedAt }` | Archiving a group with active items gives `IN_USE`. |
+| `POST /admin/menu-groups/:id/move` `{ direction, list: "morning" \| "afternoon" }` | The two orders are separate. |
+
+Edits reach customers within about a minute (the menu is refetched every 60 s) and the board within 30 s. The server prices every order fresh, so a cart built on old prices gets `PRICE_CHANGED`.
+
+### Orders and customers
+
+`GET /admin/orders?from=2026-11-01&to=2026-11-28&status=collected&paid=false&type=take-out&q=maria&cursor=…`
+
+- `from` and `to` are business dates (default: today). All filters are optional.
+- `q` matches the order number, the name (case-insensitive, contains) or the phone (normalized to `09…` first).
+- Newest first by `placed_at`. Reply `{ orders: [...], nextCursor }`, each order in the staff order shape.
+
+`GET /admin/orders/:publicId` is one order with its full history, each event carrying the staff member's name.
+
+`GET /admin/customers?phone=09171234567` is every order with that phone, newest first, with `{ orders, count, totalCentavos }` (`collected` and paid only in the total). Phones are cleared 30 days after an order ends, so the lookup only reaches that far; older orders keep the name but no phone.
+
+Managers change order status with the board's `POST /staff/orders/:publicId/status` (cancel from any state before `collected`, with a reason, `shop_closed` included). The admin adds one action:
+
+`DELETE /admin/orders/:publicId/payment` clears `payment_method` and `paid_at` (a mis-tapped "paid"). Works in any status. Audited as `unpay` with the old method. `collected` orders cannot be cancelled; there are no refunds.
+
+### Reports
+
+`GET /admin/reports/sales?from=2026-11-01&to=2026-11-28` (at most 31 business days, computed live):
+
+```json
+{
+  "from": "2026-11-01", "to": "2026-11-28",
+  "orders": 640, "revenueCentavos": 11520000,
+  "unpaidCollected": [{ "publicId": "…", "number": "A5-K7P", "businessDate": "2026-11-27", "totalCentavos": 17000 }],
+  "cancelled": [{ "reason": "no_show", "count": 6 }],
+  "byPayment": [{ "method": "cash", "orders": 400, "revenueCentavos": 7000000 }, { "method": "gcash", "orders": 236, "revenueCentavos": 4520000 }],
+  "byItem": [{ "itemId": "latte", "name": "Latte", "quantity": 210, "revenueCentavos": 3990000 }],
+  "byHour": [{ "hour": 7, "orders": 88, "revenueCentavos": 1500000 }],
+  "byDay": [{ "date": "2026-11-01", "orders": 22, "revenueCentavos": 396000 }]
+}
+```
+
+Revenue is `collected` and paid. `byItem` groups by `menu_item_id` and uses the current name (the snapshot name for items no longer on the menu). `byHour` is the Manila hour of `pickup_at`.
+
+`GET /admin/reports/sales.csv?from=…&to=…&kind=orders|items` returns `text/csv` with a `Content-Disposition` filename. `orders`: one row per order (date, number, type, name, pickup, status, cancel reason, total, method, paid at). `items`: one row per item (item, quantity, revenue). Money in pesos with two decimals. The admin downloads it with `fetch` and a blob, since the token is a header.
+
+### Shop hours and closures
+
+`GET /admin/shop` is the shop settings (slot length, lead time and order prefix read-only), the week of opening hours, every closure from today on, and `updatedAt`.
+
+| Endpoint | What |
+| --- | --- |
+| `PUT /admin/opening-hours` `{ hours: [7 × { weekday, opensAt, closesAt, isClosed }], updatedAt, confirm? }` | Replaces the week. Applies from now on; placed orders keep their pickup time. Without `confirm`, booked orders that would fall outside the new hours give `ORDERS_AFFECTED`. |
+| `POST /admin/closures` `{ date, reason, confirm? }` | Today or later only. Orders booked that day give `ORDERS_AFFECTED` unless `confirm`. |
+| `DELETE /admin/closures/:date` | Today or later only. |
+
+Affected orders are never cancelled automatically: the warning lists them with links, and the manager cancels each one with `shop_closed` or keeps it.
+
+### Audit
+
+`GET /admin/audit?staffId=3&entity=menu_item&from=2026-11-01&to=2026-11-28&cursor=…` lists changes newest first: `{ id, at, staff: { id, name }, entity, entityId, action, before, after }`. Read-only.
+
+
 
 ## Polling rules
 
@@ -161,6 +311,8 @@ Allowed moves: one step forward (`received → preparing → ready → collected
 | Customer | `GET /orders/:publicId` for each tracked order | every 15 s; stops at `collected` or `cancelled`, or 2 h after pickup |
 | Customer | `GET /menu`, `GET /shop` | on tab focus and every 60 s while open |
 | Staff board | `GET /staff/orders?since=` | every 5 s |
+| Staff board | `GET /menu` (sold-out and stock panel) | every 30 s |
+| Admin | `GET /admin/today` | every 60 s while the Today page is open; other pages load on open and after each save |
 
 The board being open also keeps the free Render API awake during a shift. When the board sees a new `received` order, it plays a chime and flashes the tab title. Browsers only allow sound after a tap, so the board starts with a "Start shift" button.
 
@@ -173,6 +325,7 @@ Menu and shop are cached by TanStack Query and persisted to localStorage for 24 
 - **zustand + `persist`** holds client state: the cart, the order type and the order history, with versioned storage keys. It replaces `CartProvider`, `cartReducer`, `cartStorage`, `orderHistory` and `useOrderStatuses`. Saved cart lines are checked against the menu once it loads.
 - `data/menu.ts`, `STAGE_COLORS`, the id checks in `pickVessel`, `pickupSlots.ts` and the hours constants in `time.ts` are deleted once the API serves them.
 - A real `cancelled` state: the tracker shows a message per reason, the orders pill drops the order, and polling stops.
+- The admin is a third Vite entry, `frontend/admin.html`, served at `/admin` (same rewrite rule as `/staff`, in dev, preview and Render). Plain tables and forms with its own `admin.css`, desktop-first and usable on a phone. Same sign-in and session store as the board; a barista who opens it sees "Managers only" and a link to the board.
 - The staff board is a second Vite entry, `frontend/staff.html`, sharing the API client and the contract package (it has its own stylesheet). **As built (slice 5):** it is served at `/staff`; Vite does that rewrite in dev and preview, and the static host needs the same rule (Render: rewrite `/staff` to `/staff.html`, slice 6).
 
 ## Backend stack
@@ -191,6 +344,20 @@ One feature branch and PR per slice. The frontend keeps working at every merge.
 6. **Deploy** (done: `render.yaml`, Neon, the production bundle, CI; see "Deploying" in the root README).
    Originally:  Neon database, `render.yaml` rewrite (build from the repo root, remove the Render DB), env vars, README updates.
 
-## Out of scope for v1
+### Admin build order
 
-Customer accounts, push notifications to closed pages, SSE or WebSockets, per-slot capacity limits, menu and price editing in the UI (seed or SQL until the manager admin), order history, search and reports on the board, online payment, OpenAPI docs.
+Branch `feature/admin`, cut from `feature/deploy`. The migration only adds columns, defaults, one cancel reason and the `audit_log` table, so it can be rolled back. Each slice is tested against a real Postgres and checked in the browser.
+
+1. **Access and shell.** Role check (`403 FORBIDDEN`), `audit_log`, `admin.html` at `/admin` with sign-in and the Today page, staff management (create, edit, deactivate, reset password, last-manager rule), `POST /staff/me/password`, audit view.
+2. **Menu items.** Create, edit, archive, restore, reorder, the look picker, `EDIT_CONFLICT`.
+3. **Options and menu groups.** Option groups and values (archive, default rule), menu groups (morning and afternoon order, archive rule).
+4. **Stock.** `stock_quantity`, the order-time decrement and cancel restore, `NOT_ENOUGH_STOCK`, the board's count control, "Only N left" on the menu.
+5. **Orders and customers.** History with filters, search and cursor, order detail, customer lookup by phone, undo payment, `shop_closed`.
+6. **Reports.** Sales report, the two CSV exports.
+7. **Hours and closures.** Weekly hours and closures with `ORDERS_AFFECTED`.
+
+The first manager in production comes from `npm run staff:create -- --role manager`.
+
+## Out of scope
+
+Customer accounts, profiles and loyalty, push notifications to closed pages, SSE or WebSockets, per-slot capacity limits, online payment and refunds, editing order lines after placing, ingredient stock (milk, beans), automatic daily stock reset, photo uploads, drag-and-drop reordering, forced password change on first sign-in, editing slot length, lead time or order prefix in the admin, OpenAPI docs.

@@ -18,6 +18,7 @@ erDiagram
     orders ||--|{ order_status_events : "moves through"
     staff |o--o{ order_status_events : records
     staff ||--o{ staff_sessions : "logs in with"
+    staff ||--o{ audit_log : "changed"
 
     menu_groups {
         text id PK "espresso, slow, cold, bakery"
@@ -25,6 +26,8 @@ erDiagram
         text tagline
         smallint morning_position "menu order before 11 AM and after 6 PM"
         smallint afternoon_position "menu order 11 AM to 6 PM, cold bar first"
+        boolean is_active "archive; only when the group has no active items"
+        timestamptz updated_at "edit version"
     }
 
     menu_items {
@@ -40,8 +43,9 @@ erDiagram
         text art "cup, small-cup, demitasse, mug, glass, press, pour-over, pastry"
         numeric coffee_ratio "0 to 1, product art fill. Nullable"
         boolean iced_only
-        boolean is_sold_out
-        boolean is_active "hide without deleting"
+        boolean is_sold_out "toggled by staff"
+        smallint stock_quantity "0 to 999; null = not counted"
+        boolean is_active "archive: hidden from the menu, restorable"
         smallint position
         timestamptz created_at
         timestamptz updated_at
@@ -52,6 +56,7 @@ erDiagram
         text label
         text kind "single or toggle"
         smallint position
+        timestamptz updated_at "edit version"
     }
 
     option_values {
@@ -61,6 +66,8 @@ erDiagram
         text label
         integer price_delta_centavos "large +3000, oat +4000, extra shot +5000"
         smallint position
+        boolean is_active "archive; past orders still point at it"
+        timestamptz updated_at "edit version"
     }
 
     menu_item_option_groups {
@@ -82,7 +89,7 @@ erDiagram
         timestamptz placed_at
         integer total_centavos "recomputed on the server"
         text status "received, preparing, ready, collected, cancelled"
-        text cancel_reason "sold_out, customer_request, no_show, other. Nullable"
+        text cancel_reason "sold_out, customer_request, no_show, shop_closed, other. Nullable"
         text payment_method "cash or gcash, set at counter. Nullable"
         timestamptz paid_at "nullable"
         timestamptz created_at
@@ -124,8 +131,9 @@ erDiagram
         text email UK
         text password_hash "argon2id"
         text role "barista or manager"
-        boolean is_active
+        boolean is_active "deactivating revokes every session"
         timestamptz created_at
+        timestamptz updated_at "edit version"
     }
 
     staff_sessions {
@@ -161,6 +169,17 @@ erDiagram
         date closed_on PK
         text reason "holiday, maintenance"
     }
+
+    audit_log {
+        bigint id PK
+        bigint staff_id FK "who made the change"
+        text entity "staff, menu_item, menu_group, option_group, option_value, shop, opening_hours, closure, order"
+        text entity_id "id of the changed row, as text"
+        text action "create, update, archive, restore, move, reset_password, unpay"
+        jsonb before "changed fields only. Null on create"
+        jsonb after "changed fields only. Null on delete"
+        timestamptz at
+    }
 ```
 
 ## Constraints and indexes
@@ -170,14 +189,21 @@ erDiagram
 - `order_status_events`: `CHECK (actor <> 'staff' OR staff_id IS NOT NULL)`.
 - `orders.status` and `cancel_reason` are `CHECK` constrained to their lists. `cancel_reason` is required when `status = 'cancelled'`.
 - All money columns are integer centavos with `CHECK (>= 0)`. The API and the database use the same unit.
+- `menu_items.stock_quantity`: `CHECK (stock_quantity IS NULL OR stock_quantity BETWEEN 0 AND 999)`.
+- `audit_log`: index on `(at)`, `(staff_id, at)` and `(entity, entity_id, at)` for the admin filters. Rows are never updated or deleted.
+- `orders`: index on `(placed_at, id)` for the admin history cursor, and on `phone` for the customer lookup.
 
 ## Notes
 
 - **Snapshots on orders.** `order_items` and `order_item_options` copy the name, label and price at the time of ordering, so a later menu or price change does not rewrite past orders. This replaces the `items JSONB` column in the old `backend/db/schema.sql`, which is dropped.
 - **Customizations.** `menu_item_option_groups` replaces the `hasSizes`, `hasTemperatures`, `hasMilk` and `hasExtraShot` flags. An item with no rows (bakery) is not customizable. `iced_only` items skip the temperature group.
 - **Presentation columns.** `stage_background`, `stage_ink` and `art` replace `STAGE_COLORS` and the item-id checks in `pickVessel`. The SVG drawings stay in the frontend and are picked by `art`. An iced drink still draws as a glass at runtime.
-- **No customers table.** The site has no accounts. "My orders" stays in the browser (zustand `persist`): up to 5 orders, each kept until 2 hours after pickup. Orders keep their own name and phone.
+- **No customers table.** The site has no accounts. "My orders" stays in the browser (zustand `persist`): up to 5 orders, each kept until 2 hours after pickup. Orders keep their own name and phone. The admin "customer" view is a search over orders by phone, so it only reaches back as far as the phone cleanup (30 days).
 - **Business date.** `business_date` is the Manila date of `pickup_at`, not `placed_at`. An order placed at 9:30 PM for 5 AM belongs to tomorrow's queue. Order numbers are unique within a business date, not forever.
-- **Staff.** Replaces the single shared `STAFF_TOKEN`. `order_status_events` gives the tracker real timestamps for each step and records who moved the order. `barista` and `manager` have the same rights in v1.
+- **Staff.** Replaces the single shared `STAFF_TOKEN`. `order_status_events` gives the tracker real timestamps for each step and records who moved the order. `barista` uses the board; `manager` uses the board and the admin (`/admin`). There must always be at least one active manager, and nobody can deactivate or demote themselves.
+- **Archive, never delete.** Menu items, menu groups and option values are archived with `is_active = false`. Past orders keep their snapshots either way; archiving keeps the admin restorable and the foreign keys intact. An option value that is some item's default cannot be archived until the default changes.
+- **Stock counts.** Only countable items (pastries) get a `stock_quantity`; drinks stay on `is_sold_out`. The count goes down in the same transaction that places the order (`UPDATE … SET stock_quantity = stock_quantity - n WHERE stock_quantity >= n`), and every cancel puts it back. At 0 the item reads as sold out without touching `is_sold_out`. There is no automatic daily reset: staff set the count each morning. An idempotent replay of an order never takes stock twice.
+- **Edit versions.** `updated_at` doubles as the edit version for admin forms: an edit carries the `updatedAt` it loaded and is refused if the row has moved on. Opening hours are edited as one week, versioned by `shop_settings.updated_at`.
+- **Audit log.** Every admin change, and the board's sold-out, stock and pause switches, write one `audit_log` row in the same transaction. Only changed fields are stored, and never password hashes (a reset is logged as the action alone). Kept forever.
 - **Phone retention.** `orders.phone` is set to null 30 days after an order is collected or cancelled. The cleanup query runs when staff log in.
 - **Seed.** The menu is seeded from the old `menu.ts` by an idempotent `npm run seed` (upsert), so rerunning it never duplicates rows.
