@@ -1,13 +1,19 @@
 import {
+  adminMenuItemCreateRequestSchema,
+  adminMenuItemPatchRequestSchema,
+  adminMoveRequestSchema,
   adminStaffCreateRequestSchema,
   adminStaffPatchRequestSchema,
   auditQuerySchema,
+  type AdminMenuItemsResponse,
   type AdminResetPasswordResponse,
   type AdminStaffCreateResponse,
   type AdminStaffListResponse,
 } from '@kape/contract';
 import { Router } from 'express';
 import { listAudit } from '../admin/auditView.js';
+import { createMenuItem, loadAdminMenu, moveMenuItem, updateMenuItem } from '../admin/menuAdmin.js';
+import { ITEM_ID_PATTERN } from '../admin/slug.js';
 import { createStaffAccount, listStaff, resetStaffPassword, updateStaffAccount } from '../admin/staffAdmin.js';
 import { loadToday } from '../admin/today.js';
 import { requireManager, requireStaff, staffOf } from '../auth/requireStaff.js';
@@ -20,6 +26,11 @@ function idFrom(value: string | string[] | undefined): number {
   const id = typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : NaN;
   if (!Number.isSafeInteger(id) || id <= 0) throw new HttpError(404, 'NOT_FOUND', 'We could not find that account.');
   return id;
+}
+
+function itemIdFrom(value: string | string[] | undefined): string {
+  if (typeof value !== 'string' || !ITEM_ID_PATTERN.test(value)) throw new HttpError(404, 'NOT_FOUND', 'We could not find that menu item.');
+  return value;
 }
 
 /** The manager's tools. Everything here needs a signed-in manager; a barista gets 403. */
@@ -54,6 +65,26 @@ export function createAdminRouter({ db, now }: AdminRouterOptions) {
 
   router.post('/staff/:id/reset-password', async (req, res) => {
     const body: AdminResetPasswordResponse = await resetStaffPassword(db, staffOf(res).id, idFrom(req.params.id), now());
+    res.json(body);
+  });
+
+  router.get('/menu', async (_req, res) => {
+    res.json(await loadAdminMenu(db));
+  });
+
+  router.post('/menu-items', async (req, res) => {
+    const request = parseOrThrow(adminMenuItemCreateRequestSchema, req.body);
+    res.status(201).json(await createMenuItem(db, staffOf(res).id, request, now()));
+  });
+
+  router.patch('/menu-items/:id', async (req, res) => {
+    const request = parseOrThrow(adminMenuItemPatchRequestSchema, req.body);
+    res.json(await updateMenuItem(db, staffOf(res).id, itemIdFrom(req.params.id), request, now()));
+  });
+
+  router.post('/menu-items/:id/move', async (req, res) => {
+    const { direction } = parseOrThrow(adminMoveRequestSchema, req.body);
+    const body: AdminMenuItemsResponse = { items: await moveMenuItem(db, staffOf(res).id, itemIdFrom(req.params.id), direction) };
     res.json(body);
   });
 

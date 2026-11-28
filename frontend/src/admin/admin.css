@@ -453,3 +453,173 @@ a {
 .table tr:last-child td {
   border-bottom: 0;
 }
+
+/* ---------- Menu ---------- */
+
+.menu-group {
+  display: grid;
+  gap: 10px;
+}
+.menu-list {
+  display: grid;
+  gap: 8px;
+}
+.menu-row {
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.menu-row-off {
+  background: transparent;
+  color: var(--muted);
+}
+.menu-row-main {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+}
+.menu-price {
+  font-variant-numeric: tabular-nums;
+}
+.swatch {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.swatch > span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.btn-icon {
+  width: 40px;
+  padding: 0;
+}
+
+.item-form {
+  max-width: 760px;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.field textarea {
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.field textarea:focus {
+  border-color: var(--ink);
+}
+.field-error {
+  color: var(--bad);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+}
+.range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.range input {
+  flex: 1;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 500;
+}
+.look-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.look {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.look input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+.look:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.look-on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink);
+}
+.look-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+}
+.option-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 40px;
+}
+.option-row .check {
+  min-width: 140px;
+}
+.option-default {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.option-default select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}

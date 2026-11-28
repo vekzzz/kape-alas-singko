@@ -206,4 +206,4 @@ erDiagram
 - **Edit versions.** `updated_at` doubles as the edit version for admin forms: an edit carries the `updatedAt` it loaded and is refused if the row has moved on. Opening hours are edited as one week, versioned by `shop_settings.updated_at`.
 - **Audit log.** Every admin change, and the board's sold-out, stock and pause switches, write one `audit_log` row in the same transaction. Only changed fields are stored, and never password hashes (a reset is logged as the action alone). Kept forever.
 - **Phone retention.** `orders.phone` is set to null 30 days after an order is collected or cancelled. The cleanup query runs when staff log in.
-- **Seed.** The menu is seeded from the old `menu.ts` by an idempotent `npm run seed` (upsert), so rerunning it never duplicates rows.
+- **Seed.** The starting menu comes from the old `menu.ts` via `npm run seed`. It only adds what is missing (insert, never update), so rerunning it never duplicates rows and never undoes what a manager edited in the admin.

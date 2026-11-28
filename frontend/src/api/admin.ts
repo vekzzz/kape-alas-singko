@@ -1,10 +1,15 @@
 import {
+  adminMenuItemSchema,
+  adminMenuItemsResponseSchema,
+  adminMenuResponseSchema,
   adminResetPasswordResponseSchema,
   adminStaffCreateResponseSchema,
   adminStaffListResponseSchema,
   adminStaffSchema,
   adminTodayResponseSchema,
   auditResponseSchema,
+  type AdminMenuItemCreateRequest,
+  type AdminMenuItemPatchRequest,
   type AdminStaffCreateRequest,
   type AdminStaffPatchRequest,
   type AuditQuery,
@@ -33,6 +38,23 @@ export function updateAdminStaff(token: string, id: number, request: AdminStaffP
 
 export function resetAdminStaffPassword(token: string, id: number) {
   return apiPost(`${ADMIN}/staff/${id}/reset-password`, adminResetPasswordResponseSchema, {}, auth(token));
+}
+
+export function fetchAdminMenu(token: string, signal?: AbortSignal) {
+  return apiGet(`${ADMIN}/menu`, adminMenuResponseSchema, signal, auth(token));
+}
+
+export function createMenuItem(token: string, request: AdminMenuItemCreateRequest) {
+  return apiPost(`${ADMIN}/menu-items`, adminMenuItemSchema, request, auth(token));
+}
+
+export function updateMenuItem(token: string, id: string, request: AdminMenuItemPatchRequest) {
+  return apiPatch(`${ADMIN}/menu-items/${encodeURIComponent(id)}`, adminMenuItemSchema, request, auth(token));
+}
+
+/** Moves an item one place within its group. Replies with every item of that group. */
+export function moveMenuItem(token: string, id: string, direction: 'up' | 'down') {
+  return apiPost(`${ADMIN}/menu-items/${encodeURIComponent(id)}/move`, adminMenuItemsResponseSchema, { direction }, auth(token));
 }
 
 /** Only the filters that are set go into the address. */

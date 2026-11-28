@@ -4,11 +4,12 @@ import { logoutStaff } from '../api/staff';
 import { useSessionStore } from '../staff/sessionStore';
 import { AuditPage } from './AuditPage';
 import { ChangePassword } from './ChangePassword';
+import { MenuPage } from './MenuPage';
 import { StaffPage } from './StaffPage';
 import { TodayPage } from './TodayPage';
 import { ADMIN_PAGES, useAdminPage, type AdminPage } from './useHashRoute';
 
-const LABELS: Record<AdminPage, string> = { today: 'Today', staff: 'Staff', audit: 'Changes' };
+const LABELS: Record<AdminPage, string> = { today: 'Today', menu: 'Menu', staff: 'Staff', audit: 'Changes' };
 
 export function AdminShell() {
   const page = useAdminPage();
@@ -50,6 +51,7 @@ export function AdminShell() {
       <main className="admin-main">
         {changingPassword && <ChangePassword onDone={() => setChangingPassword(false)} />}
         {page === 'today' && <TodayPage />}
+        {page === 'menu' && <MenuPage />}
         {page === 'staff' && <StaffPage />}
         {page === 'audit' && <AuditPage />}
       </main>

@@ -79,7 +79,7 @@ The other settings in `render.yaml` are already right for Render: `TRUST_PROXY=t
 
 - **First load after a quiet spell is slow.** The free API sleeps after about 15 minutes without traffic and takes about 30 seconds to wake; the Neon database also sleeps after about 5 minutes and wakes in a second or two. Returning customers see the menu they saw last (it is saved in their browser) while it wakes. A staff board left open during opening hours keeps the API awake. Both limits go away on paid plans.
 - **Free tiers are for a trial.** Check Render's and Neon's current free limits (hours, storage, connections) before relying on them for a live shop.
-- **Change the menu or prices:** edit `backend/src/seed/data.ts`, deploy, then run `npm run db:seed` as in step 2. Sold-out marks and the pause switch are never undone by seeding.
+- **Change the menu or prices:** a manager does it in `/admin` (Menu). `npm run db:seed` only adds what is missing: it never overwrites an item, price, option or hours that exist, so a re-run cannot undo the manager's edits. Editing `backend/src/seed/data.ts` changes only what a fresh database starts with.
 - **Change the hours or add a closure:** edit `opening_hours` or `shop_closures` in Neon's SQL editor (seeding never overwrites them).
 - **Add staff:** `npm run staff:create` as in step 2. **Remove someone:** in Neon's SQL editor, `update staff set is_active = false where email = '...'`; their session stops working at once.
 - **Staff passwords** are stored as argon2id hashes. There is no "forgot password" screen: create the account again under a new email, or ask whoever has database access to set `is_active = false` and recreate it.

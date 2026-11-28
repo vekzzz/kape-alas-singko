@@ -1,3 +1,4 @@
+import { lookOf } from '@kape/contract';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { menuGroups, menuItemOptionGroups, menuItems, openingHours, optionValues, shopSettings } from '../src/db/schema.js';
@@ -93,13 +94,35 @@ describe('seedDatabase', () => {
     expect(shop?.acceptingOrders).toBe(false);
   });
 
-  it('updates menu content when the seed data changes', async () => {
+  it('never overwrites what a manager changed in the admin', async () => {
     await seedDatabase(db);
-    await db.update(menuItems).set({ basePriceCentavos: 99900, name: 'Old name' }).where(eq(menuItems.id, 'latte'));
+    await db.update(menuItems).set({ basePriceCentavos: 99900, name: 'Renamed latte' }).where(eq(menuItems.id, 'latte'));
+    await db.update(optionValues).set({ priceDeltaCentavos: 7700 }).where(eq(optionValues.code, 'oat'));
+    await db.delete(menuItemOptionGroups).where(eq(menuItemOptionGroups.menuItemId, 'latte'));
 
     await seedDatabase(db);
 
     const [latte] = await db.select().from(menuItems).where(eq(menuItems.id, 'latte'));
-    expect(latte).toMatchObject({ basePriceCentavos: 17000, name: 'Latte' });
+    expect(latte).toMatchObject({ basePriceCentavos: 99900, name: 'Renamed latte' });
+    const [oat] = await db.select().from(optionValues).where(eq(optionValues.code, 'oat'));
+    expect(oat?.priceDeltaCentavos).toBe(7700);
+    expect(await db.select().from(menuItemOptionGroups).where(eq(menuItemOptionGroups.menuItemId, 'latte'))).toHaveLength(0);
+  });
+
+  it('adds an item that is missing, with its options, and leaves the rest alone', async () => {
+    await seedDatabase(db);
+    await db.delete(menuItemOptionGroups).where(eq(menuItemOptionGroups.menuItemId, 'flat-white'));
+    await db.delete(menuItems).where(eq(menuItems.id, 'flat-white'));
+
+    await seedDatabase(db);
+
+    const [flatWhite] = await db.select().from(menuItems).where(eq(menuItems.id, 'flat-white'));
+    expect(flatWhite).toMatchObject({ basePriceCentavos: 16000 });
+    expect((await db.select().from(menuItemOptionGroups).where(eq(menuItemOptionGroups.menuItemId, 'flat-white'))).length).toBeGreaterThan(0);
+  });
+
+  it('gives every seeded item one of the colour sets a manager can pick', async () => {
+    await seedDatabase(db);
+    for (const item of await db.select().from(menuItems)) expect(lookOf(item), item.id).not.toBeNull();
   });
 });

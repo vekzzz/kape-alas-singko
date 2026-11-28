@@ -1,10 +1,17 @@
-import { staffEditConflictDetailsSchema, type AdminStaff } from '@kape/contract';
+import { itemEditConflictDetailsSchema, staffEditConflictDetailsSchema, type AdminMenuItem, type AdminStaff } from '@kape/contract';
 import { ApiRequestError } from '../api/client';
 
 /** The account as it is now, when the server says someone else changed it first. */
 export function editConflictAccount(error: unknown): AdminStaff | null {
   if (!(error instanceof ApiRequestError) || error.code !== 'EDIT_CONFLICT') return null;
   const details = staffEditConflictDetailsSchema.safeParse(error.details);
+  return details.success ? details.data.current : null;
+}
+
+/** The menu item as it is now, when the server says someone else changed it first. */
+export function itemEditConflict(error: unknown): AdminMenuItem | null {
+  if (!(error instanceof ApiRequestError) || error.code !== 'EDIT_CONFLICT') return null;
+  const details = itemEditConflictDetailsSchema.safeParse(error.details);
   return details.success ? details.data.current : null;
 }
 

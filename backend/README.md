@@ -38,7 +38,7 @@ Everything under `/api/v1/staff` except login needs `Authorization: Bearer <toke
 
 ### Admin (managers only)
 
-Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slice 1 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
+Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slices 1 and 2 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
 
 | Method | Path | What |
 | --- | --- | --- |
@@ -47,6 +47,10 @@ Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FO
 | POST | `/admin/staff` | `{ name, email, role }`. Makes a random password and returns it once. |
 | PATCH | `/admin/staff/:id` | `{ name?, email?, role?, isActive?, updatedAt }`. A stale `updatedAt` is `409 EDIT_CONFLICT`; switching off ends their sessions; you can't switch off or demote yourself, and the last active manager stays (`409 LAST_MANAGER`). |
 | POST | `/admin/staff/:id/reset-password` | A new random password, returned once. Signs them out everywhere. |
+| GET | `/admin/menu` | Groups, options and every item, archived ones too, each with its `updatedAt`. |
+| POST | `/admin/menu-items` | Adds an item at the end of its group; the id is made from the name. |
+| PATCH | `/admin/menu-items/:id` | Any item field plus `updatedAt` (stale is `409 EDIT_CONFLICT`). `isActive: false` archives, `true` restores. |
+| POST | `/admin/menu-items/:id/move` | `{ direction: "up" \| "down" }` within the group. |
 | GET | `/admin/audit?staffId=&entity=&from=&to=&cursor=` | Who changed what, newest first, 50 a page. Also records the board's sold-out and pause switches. |
 
 - **Accounts.** There is no sign-up. Create one with `npm run staff:create -- --name "Ana" --email ana@example.com --role manager`; it asks for the password (at least 10 characters) without echoing it. Passwords are stored as argon2id hashes. A `barista` uses the board; a `manager` also uses the admin (below).
@@ -93,10 +97,7 @@ Docker publishes Postgres on port **5433**, not 5432, so it does not fight with 
 - The schema is written in TypeScript in [src/db/schema.ts](src/db/schema.ts). Money is integer centavos.
 - After changing it, run `npm run db:generate` and commit the new file in `drizzle/`. Migrations run with `npm run db:migrate`, and the deploy runs them before starting.
 - `drizzle/0000_foundation.sql` starts by dropping the old single-table `orders` (it only held trial data).
-- The menu lives in [src/seed/data.ts](src/seed/data.ts), ported from the frontend's old `menu.ts`, `STAGE_COLORS` and `pickVessel`. `npm run db:seed` is safe to repeat:
-  - menu content (names, prices, options, colours) is updated to match the file;
-  - `is_sold_out` and `is_active` are left alone, because staff change them;
-  - shop settings and opening hours are only created when missing, so edits in the database survive.
+- The menu lives in [src/seed/data.ts](src/seed/data.ts), ported from the frontend's old `menu.ts`, `STAGE_COLORS` and `pickVessel`. `npm run db:seed` is safe to repeat: it only adds what is missing and never overwrites a row that exists, so prices, names, options, colours, sold-out switches and opening hours that a manager changed in the admin survive. Editing the file changes only what a fresh database starts with; to change a live item, use the admin.
 
 ## Production build
 

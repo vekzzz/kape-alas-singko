@@ -203,7 +203,7 @@ Revenue counts `collected` orders that are paid, by business date. `open` is `re
 
 ### Menu
 
-`GET /admin/menu` returns the whole menu, archived rows included, with `isActive`, `stockQuantity` and `updatedAt` on each row, plus `looks` (the preset palette, see below).
+`GET /admin/menu` returns the customer menu's `groups` and `optionGroups`, plus every item, archived ones included. Each item has `isActive`, `position`, `updatedAt` and its `look` (the preset its colours match, or `null`). Items come grouped, active ones by position, then archived ones. The preset palette itself is `ITEM_LOOKS` in `packages/contract`, so it is not sent. (Slice 4 adds `stockQuantity`.)
 
 **Items.**
 
@@ -211,19 +211,19 @@ Revenue counts `collected` orders that are paid, by business date. `open` is `re
 | --- | --- |
 | `POST /admin/menu-items` | Body as below without `updatedAt`. The `id` slug is made from the name (`spanish-latte`, then `spanish-latte-2` on a clash) and never changes, even after a rename. New items go last in their group. |
 | `PATCH /admin/menu-items/:id` | Any of the fields below, plus `updatedAt`. `isActive: false` archives, `true` restores. |
-| `POST /admin/menu-items/:id/move` `{ "direction": "up" \| "down" }` | Swaps `position` with the neighbour in the same group. No `updatedAt`; moving the first item up is a no-op. |
+| `POST /admin/menu-items/:id/move` `{ "direction": "up" \| "down" }` | Moves an **active** item one place within its group, after renumbering the group 0, 1, 2… (so gaps left by archiving never make a move do nothing). Replies `{ items }`: every item of the group. No `updatedAt`, and the moved items' versions stay put, so an open edit form is not made stale. Moving past either end is a quiet no-op; an archived item is `400 VALIDATION` (restore it first). Audited as `move` with the `place` before and after. |
 
 ```json
 {
   "groupId": "espresso", "name": "Spanish latte", "description": "…", "note": null,
   "basePriceCentavos": 18000, "look": "honey", "art": "cup", "coffeeRatio": 0.4,
-  "icedOnly": false, "isSoldOut": false, "stockQuantity": null,
+  "icedOnly": false,
   "options": [{ "optionGroupId": "size", "defaultValueId": 1 }, { "optionGroupId": "milk", "defaultValueId": 5 }],
   "updatedAt": "2026-11-28T00:00:00.000Z"
 }
 ```
 
-`look` names a preset from `ITEM_LOOKS` in the contract: one `{ tone, stageBackground, stageInk }` set per name, taken from the colours the seeded menu already uses, so every existing item has a preset. Free hex values are refused. `art` is one of the fixed drawings. `options` replaces the item's option groups as a whole; each `defaultValueId` must belong to its group.
+`look` names a preset from `ITEM_LOOKS` in the contract: one `{ tone, stageBackground, stageInk }` set per name, taken from the colours the seeded menu already uses, so every existing item has a preset. Free hex values are refused. `art` is one of the fixed drawings. `isSoldOut` can also be sent (the board toggles it too; either counts as a change to the item's version). Limits: name 40, description 200 (required), note 80 (empty means none), price ₱0 to ₱10,000 in whole centavos, `coffeeRatio` 0 to 1 or `null`. The item's group, and every option and starting choice, must exist, and each starting choice must belong to its option. Moving an item to another group, or restoring it, puts it at the end of the group. Audited as `create`, `update` (changed fields only, colours as the preset name), `archive` or `restore`. `options` replaces the item's option groups as a whole; each `defaultValueId` must belong to its group.
 
 **Option groups and values.**
 
