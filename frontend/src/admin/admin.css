@@ -678,3 +678,13 @@ legend {
   gap: 12px;
   padding: 8px 0;
 }
+
+.count-input {
+  width: 90px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}

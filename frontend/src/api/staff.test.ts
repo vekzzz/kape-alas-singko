@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeStaffOrder } from '../test/orderFixture';
 import { ApiRequestError } from './client';
-import { fetchStaffOrders, loginStaff, moveOrder, payOrder, setAcceptingOrders, setItemSoldOut } from './staff';
+import { fetchStaffMenu, fetchStaffOrders, loginStaff, moveOrder, payOrder, setAcceptingOrders, setItemSoldOut, updateItem } from './staff';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -55,9 +55,25 @@ describe('staff api', () => {
     expect(JSON.parse(String(lastCall(fetchMock)[1].body))).toEqual({ method: 'cash' });
   });
 
+  it('reads the menu with exact counts', async () => {
+    const fetchMock = stub(json({ groups: [{ id: 'bakery', name: 'Bakery' }], items: [{ id: 'ensaymada', groupId: 'bakery', name: 'Ensaymada', isSoldOut: false, stockQuantity: 12 }] }));
+    await expect(fetchStaffMenu('tok')).resolves.toMatchObject({ items: [{ stockQuantity: 12 }] });
+    expect(lastCall(fetchMock)[0]).toMatch(/\/api\/v1\/staff\/menu$/);
+  });
+
+  it('sets and clears a count, sending only what changes', async () => {
+    let fetchMock = stub(json({ id: 'ensaymada', isSoldOut: false, stockQuantity: 12 }));
+    await updateItem('tok', 'ensaymada', { stockQuantity: 12 });
+    expect(JSON.parse(String(lastCall(fetchMock)[1].body))).toEqual({ stockQuantity: 12 });
+
+    fetchMock = stub(json({ id: 'ensaymada', isSoldOut: false, stockQuantity: null }));
+    await updateItem('tok', 'ensaymada', { stockQuantity: null });
+    expect(JSON.parse(String(lastCall(fetchMock)[1].body))).toEqual({ stockQuantity: null });
+  });
+
   it('patches sold-out and pause', async () => {
-    const soldOut = stub(json({ id: 'latte', isSoldOut: true }));
-    await expect(setItemSoldOut('tok', 'latte', true)).resolves.toEqual({ id: 'latte', isSoldOut: true });
+    const soldOut = stub(json({ id: 'latte', isSoldOut: true, stockQuantity: null }));
+    await expect(setItemSoldOut('tok', 'latte', true)).resolves.toEqual({ id: 'latte', isSoldOut: true, stockQuantity: null });
     expect(lastCall(soldOut)[1].method).toBe('PATCH');
 
     const pause = stub(json({ acceptingOrders: false }));

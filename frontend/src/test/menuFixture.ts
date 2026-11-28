@@ -30,6 +30,7 @@ function item(id: string, groupId: string, basePriceCentavos: number, art: ArtKi
     coffeeRatio: groupId === 'bakery' ? null : 0.5,
     icedOnly: false,
     isSoldOut: false,
+    remaining: null,
     options,
     ...more,
   };

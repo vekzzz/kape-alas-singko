@@ -1,11 +1,12 @@
 import { statusMove, type StaffOrder, type StaffStatusRequest } from '@kape/contract';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { PaymentMethod } from '@kape/contract';
-import { writeAudit } from '../audit/writeAudit.js';
+import { changedFields, writeAudit } from '../audit/writeAudit.js';
 import type { Database } from '../db/client.js';
 import { menuItems, orderStatusEvents, orders, shopSettings } from '../db/schema.js';
 import { HttpError } from '../http.js';
 import { loadStaffOrderByPublicId } from '../orders/loadOrder.js';
+import { restoreStock } from '../orders/stock.js';
 
 const notFound = () => new HttpError(404, 'NOT_FOUND', 'We could not find that order.');
 
@@ -27,6 +28,7 @@ export async function changeOrderStatus(db: Database, staffId: number, publicId:
       .returning({ id: orders.id });
     if (!row) return false;
     await tx.insert(orderStatusEvents).values({ orderId: row.id, status: request.to, actor: 'staff', staffId });
+    if (request.to === 'cancelled') await restoreStock(tx, row.id);
     return true;
   });
 
@@ -50,15 +52,30 @@ export async function recordPayment(db: Database, publicId: string, method: Paym
   return current;
 }
 
-/** Marks an item sold out (or back on). Customers see it within a minute; checkout refuses it straight away. */
-export async function setItemSoldOut(db: Database, staffId: number, itemId: string, isSoldOut: boolean): Promise<{ id: string; isSoldOut: boolean }> {
+/**
+ * Marks an item sold out (or back on), and sets or clears how many are left. Customers see it within a minute;
+ * checkout refuses a sold-out item straight away. Only what really changes is saved and written to the audit log.
+ */
+export async function updateItemAvailability(
+  db: Database,
+  staffId: number,
+  itemId: string,
+  patch: { isSoldOut?: boolean; stockQuantity?: number | null },
+): Promise<{ id: string; isSoldOut: boolean; stockQuantity: number | null }> {
   return db.transaction(async (tx) => {
-    const [before] = await tx.select({ isSoldOut: menuItems.isSoldOut }).from(menuItems).where(eq(menuItems.id, itemId)).for('update');
+    const [before] = await tx.select({ isSoldOut: menuItems.isSoldOut, stockQuantity: menuItems.stockQuantity }).from(menuItems).where(eq(menuItems.id, itemId)).for('update');
     if (!before) throw new HttpError(404, 'NOT_FOUND', 'We could not find that menu item.');
-    if (before.isSoldOut === isSoldOut) return { id: itemId, isSoldOut };
-    await tx.update(menuItems).set({ isSoldOut, updatedAt: sql`now()` }).where(eq(menuItems.id, itemId));
-    await writeAudit(tx, { staffId, entity: 'menu_item', entityId: itemId, action: 'update', before: { isSoldOut: before.isSoldOut }, after: { isSoldOut } });
-    return { id: itemId, isSoldOut };
+
+    const wanted = {
+      isSoldOut: patch.isSoldOut ?? before.isSoldOut,
+      stockQuantity: patch.stockQuantity === undefined ? before.stockQuantity : patch.stockQuantity,
+    };
+    const diff = changedFields(before, wanted);
+    if (!diff) return { id: itemId, ...wanted };
+
+    await tx.update(menuItems).set({ ...wanted, updatedAt: sql`now()` }).where(eq(menuItems.id, itemId));
+    await writeAudit(tx, { staffId, entity: 'menu_item', entityId: itemId, action: 'update', before: diff.before, after: diff.after });
+    return { id: itemId, ...wanted };
   });
 }
 

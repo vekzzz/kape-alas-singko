@@ -23,7 +23,7 @@ export function createPersistOptions(): Omit<PersistQueryClientOptions, 'queryCl
     persister: createSyncStoragePersister({ storage, key: 'alas-singko-query-cache-v1' }),
     maxAge: DAY_MS,
     // Bump when the shape of a persisted reply changes, so old copies are dropped instead of misread.
-    buster: 'menu-shop-1',
+    buster: 'menu-shop-2',
     dehydrateOptions: {
       shouldDehydrateQuery: (query) => query.state.status === 'success' && PERSISTED_QUERY_KEYS.includes(String(query.queryKey[0])),
     },

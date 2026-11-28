@@ -6,6 +6,7 @@ import { localMoment } from '../domain/zonedTime.js';
 import { HttpError } from '../http.js';
 import { loadMenu } from '../read/loadMenu.js';
 import { loadSlotRules } from '../read/loadShop.js';
+import { takeStock } from './stock.js';
 import { loadOrderByIdempotencyKey, loadOrderByPublicId } from './loadOrder.js';
 import { generateOrderNumber, generatePublicId } from './orderNumber.js';
 import { priceOrder } from './priceOrder.js';
@@ -86,6 +87,9 @@ export async function createOrder(
           })
           .returning({ id: orders.id });
         if (!order) throw new Error('Order insert returned no row');
+
+        // Counted items go down in the same transaction, so two orders cannot both take the last one.
+        await takeStock(tx, priced.lines);
 
         for (const [position, line] of priced.lines.entries()) {
           const [saved] = await tx

@@ -71,7 +71,10 @@ export const adminTodayResponseSchema = z.object({
   revenueCentavos: z.number().int(),
   /** Collected orders nobody has marked paid. */
   unpaidCollected: z.number().int(),
+  /** Marked sold out, or counted and at 0. */
   soldOut: z.array(z.object({ itemId: z.string(), name: z.string() })),
+  /** Counted items with 1 to 3 left, fewest first. */
+  lowStock: z.array(z.object({ itemId: z.string(), name: z.string(), remaining: z.number().int() })),
 });
 export type AdminTodayResponse = z.infer<typeof adminTodayResponseSchema>;
 

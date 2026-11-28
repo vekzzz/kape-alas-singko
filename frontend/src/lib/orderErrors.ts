@@ -1,4 +1,4 @@
-import { priceChangedDetailsSchema, itemUnavailableDetailsSchema } from '@kape/contract';
+import { itemUnavailableDetailsSchema, notEnoughStockDetailsSchema, priceChangedDetailsSchema } from '@kape/contract';
 import { ApiRequestError } from '../api/client';
 import { formatPeso } from './pricing';
 
@@ -23,6 +23,12 @@ export function placeOrderMessage(error: unknown): string {
     case 'ITEM_UNAVAILABLE': {
       const details = itemUnavailableDetailsSchema.safeParse(error.details);
       return `Sorry, ${details.success ? joinNames(details.data.items) : 'something in your order'} isn't available right now. Please check your order and try again.`;
+    }
+    case 'NOT_ENOUGH_STOCK': {
+      const details = notEnoughStockDetailsSchema.safeParse(error.details);
+      if (!details.success || details.data.items.length === 0) return "We don't have quite that many left. Lower the quantity and try again.";
+      const left = details.data.items.map((item) => `${item.available === 1 ? 'only 1' : `only ${item.available}`} ${item.name}`);
+      return `Sorry, we have ${joinNames(left)} left. Lower the quantity in your order and try again.`;
     }
     case 'SLOT_UNAVAILABLE':
       return 'That pickup time just passed. Please pick another one.';
@@ -51,6 +57,7 @@ export function staleAfter(error: unknown): ('menu' | 'pickup-slots' | 'shop')[]
   switch (error.code) {
     case 'PRICE_CHANGED':
     case 'ITEM_UNAVAILABLE':
+    case 'NOT_ENOUGH_STOCK':
       return ['menu'];
     case 'SLOT_UNAVAILABLE':
       return ['pickup-slots', 'shop'];

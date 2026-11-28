@@ -153,6 +153,12 @@ Allowed moves: one step forward (`received → preparing → ready → collected
 
 `{ "isSoldOut": true }` or `{ "stockQuantity": 12 }` (0 to 999, or `null` to stop counting). Both roles can use it; these are the only menu fields the board changes. Each change writes an `audit_log` row. The board's sold-out panel shows the count with − / + and a "set" field next to the switch.
 
+The reply is `{ id, isSoldOut, stockQuantity }`. Send only what changes; at least one field. Nothing is written or logged when nothing changes. The board's panel shows the count with − / + and "Set" next to the switch, and "Stop counting" clears it.
+
+### `GET /api/v1/staff/menu`
+
+`{ groups: [{ id, name }], items: [{ id, groupId, name, isSoldOut, stockQuantity }] }`: every active item, with the exact count, which the customer menu hides above 3. Both roles. The board's panel polls it every 30 s.
+
 ### `PATCH /api/v1/staff/shop`
 
 `{ "acceptingOrders": false }` pauses or resumes online orders. Audited.
@@ -190,7 +196,7 @@ New error codes:
 }
 ```
 
-Revenue counts `collected` orders that are paid, by business date. `open` is `received`, `preparing` and `ready`. `orders` leaves out cancelled orders. Slice 4 (stock) adds `lowStock`: counted items with 3 or fewer left.
+Revenue counts `collected` orders that are paid, by business date. `open` is `received`, `preparing` and `ready`. `orders` leaves out cancelled orders. `soldOut` is items marked sold out plus counted items at 0. `lowStock` is counted items with 1 to 3 left, fewest first: `[{ itemId, name, remaining }]`.
 
 ### Staff
 
@@ -203,7 +209,7 @@ Revenue counts `collected` orders that are paid, by business date. `open` is `re
 
 ### Menu
 
-`GET /admin/menu` returns the customer menu's `groups` and `optionGroups`, plus every item, archived ones included. Each item has `isActive`, `position`, `updatedAt` and its `look` (the preset its colours match, or `null`). Items come grouped, active ones by position, then archived ones. The preset palette itself is `ITEM_LOOKS` in `packages/contract`, so it is not sent. (Slice 4 adds `stockQuantity`.)
+`GET /admin/menu` returns the customer menu's `groups` and `optionGroups`, plus every item, archived ones included. Each item has `isActive`, `position`, `updatedAt` and its `look` (the preset its colours match, or `null`). Items come grouped, active ones by position, then archived ones. The preset palette itself is `ITEM_LOOKS` in `packages/contract`, so it is not sent. Each item also has `stockQuantity` (null when not counted).
 
 **Items.**
 
@@ -223,7 +229,7 @@ Revenue counts `collected` orders that are paid, by business date. `open` is `re
 }
 ```
 
-`look` names a preset from `ITEM_LOOKS` in the contract: one `{ tone, stageBackground, stageInk }` set per name, taken from the colours the seeded menu already uses, so every existing item has a preset. Free hex values are refused. `art` is one of the fixed drawings. `isSoldOut` can also be sent (the board toggles it too; either counts as a change to the item's version). Limits: name 40, description 200 (required), note 80 (empty means none), price ₱0 to ₱10,000 in whole centavos, `coffeeRatio` 0 to 1 or `null`. The item's group, and every option and starting choice, must exist, and each starting choice must belong to its option. Moving an item to another group, or restoring it, puts it at the end of the group. Audited as `create`, `update` (changed fields only, colours as the preset name), `archive` or `restore`. `options` replaces the item's option groups as a whole; each `defaultValueId` must belong to its group.
+`look` names a preset from `ITEM_LOOKS` in the contract: one `{ tone, stageBackground, stageInk }` set per name, taken from the colours the seeded menu already uses, so every existing item has a preset. Free hex values are refused. `art` is one of the fixed drawings. `isSoldOut` can also be sent (the board toggles it too; either counts as a change to the item's version). Limits: name 40, description 200 (required), note 80 (empty means none), price ₱0 to ₱10,000 in whole centavos, `coffeeRatio` 0 to 1 or `null`. The item's group, and every option and starting choice, must exist, and each starting choice must belong to its option. Moving an item to another group, or restoring it, puts it at the end of the group. `stockQuantity` (0 to 999, or `null` for not counted) can be sent on create and edit; leave it out of an edit to keep the live count, since sales change it all day. Audited as `create`, `update` (changed fields only, colours as the preset name), `archive` or `restore`. `options` replaces the item's option groups as a whole; each `defaultValueId` must belong to its group.
 
 **Option prices.** The customer app draws exactly four options (size, temperature, milk, extra shot) with fixed choices, so for now only the existing choices can be edited. Creating option groups or choices, archiving or reordering them (the first draft of this plan) waits for a later slice that makes the customer app draw any option.
 
@@ -343,7 +349,7 @@ Branch `feature/admin`, cut from `feature/deploy`. The migration only adds colum
 1. **Access and shell.** Role check (`403 FORBIDDEN`), `audit_log`, `admin.html` at `/admin` with sign-in and the Today page, staff management (create, edit, deactivate, reset password, last-manager rule), `POST /staff/me/password`, audit view.
 2. **Menu items.** Create, edit, archive, restore, reorder, the look picker, `EDIT_CONFLICT`.
 3. **Menu groups and option prices.** Menu groups (add, rename, morning and afternoon order, archive rule) and the price and label of the existing option choices. (Done.) Creating, archiving and reordering option groups and choices is moved to a later slice, 3b, after the customer app is made to draw any option.
-4. **Stock.** `stock_quantity`, the order-time decrement and cancel restore, `NOT_ENOUGH_STOCK`, the board's count control, "Only N left" on the menu.
+4. **Stock.** `stock_quantity`, the order-time decrement and cancel restore, `NOT_ENOUGH_STOCK`, the board's count control, "Only N left" on the menu. (Done.)
 5. **Orders and customers.** History with filters, search and cursor, order detail, customer lookup by phone, undo payment, `shop_closed`.
 6. **Reports.** Sales report, the two CSV exports.
 7. **Hours and closures.** Weekly hours and closures with `ORDERS_AFFECTED`.

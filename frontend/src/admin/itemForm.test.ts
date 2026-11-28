@@ -17,6 +17,7 @@ const item: AdminMenuItem = {
   coffeeRatio: 0.4,
   icedOnly: false,
   isSoldOut: false,
+  stockQuantity: null,
   isActive: true,
   position: 3,
   updatedAt: '2026-11-28T01:00:00.000Z',
@@ -80,8 +81,15 @@ describe('formFromItem', () => {
       hasCoffee: true,
       coffeePercent: 40,
       icedOnly: false,
+      countStock: false,
+      stock: '',
       options: { size: 1, milk: 5 },
     });
+  });
+
+  it('fills in the count of a counted item', () => {
+    expect(formFromItem({ ...item, stockQuantity: 12 })).toMatchObject({ countStock: true, stock: '12' });
+    expect(formFromItem({ ...item, stockQuantity: 0 })).toMatchObject({ countStock: true, stock: '0' });
   });
 
   it('shows no coffee level for an item without one', () => {
@@ -112,12 +120,26 @@ describe('requestFromForm', () => {
         art: 'cup',
         coffeeRatio: 0.4,
         icedOnly: false,
+        stockQuantity: null,
         options: [
           { optionGroupId: 'size', defaultValueId: 1 },
           { optionGroupId: 'milk', defaultValueId: 5 },
         ],
       },
     });
+  });
+
+  it('sends the count only for an item that is counted, and checks it', () => {
+    const counted = requestFromForm({ ...formFromItem(item), countStock: true, stock: ' 24 ' });
+    expect(counted.ok && counted.request.stockQuantity).toBe(24);
+    expect(requestFromForm({ ...formFromItem(item), countStock: true, stock: '' }).ok).toBe(false);
+    for (const stock of ['-1', '1.5', 'many', '1000']) {
+      const result = requestFromForm({ ...formFromItem(item), countStock: true, stock });
+      expect(result.ok, stock).toBe(false);
+      if (!result.ok) expect(result.errors.stockQuantity, stock).toBeTruthy();
+    }
+    const uncounted = requestFromForm({ ...formFromItem(item), countStock: false, stock: '12' });
+    expect(uncounted.ok && uncounted.request.stockQuantity).toBeNull();
   });
 
   it('sends no coffee level when the item has none', () => {

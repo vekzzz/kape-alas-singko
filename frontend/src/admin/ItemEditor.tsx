@@ -136,6 +136,21 @@ export function ItemEditor({ menu, initial, heading, saveLabel, busy, problem, o
         </div>
       </div>
 
+      <div className="field">
+        <label className="check">
+          <input type="checkbox" checked={form.countStock} onChange={(event) => set('countStock', event.target.checked)} />
+          <span>Keep a count of how many are left</span>
+        </label>
+        {form.countStock && (
+          <label className="option-default">
+            <span className="muted">Left today</span>
+            <input className="count-input" value={form.stock} onChange={(event) => set('stock', event.target.value)} inputMode="numeric" aria-label="How many are left" />
+          </label>
+        )}
+        <span className="muted">Each order takes from it, a cancelled order gives it back, and the item sells out at 0. Baristas can set it on the board.</span>
+        {fieldError('stockQuantity')}
+      </div>
+
       <fieldset className="options">
         <legend>What the customer can change</legend>
         {menu.optionGroups.map((group) => {

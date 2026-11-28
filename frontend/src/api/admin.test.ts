@@ -15,7 +15,7 @@ const account = { id: 2, name: 'Ana', email: 'ana@example.com', role: 'barista',
 
 describe('admin api', () => {
   it('reads today with the bearer token', async () => {
-    const fetchMock = stub(json({ date: '2026-11-28', acceptingOrders: true, orders: 3, open: 1, revenueCentavos: 51000, unpaidCollected: 0, soldOut: [] }));
+    const fetchMock = stub(json({ date: '2026-11-28', acceptingOrders: true, orders: 3, open: 1, revenueCentavos: 51000, unpaidCollected: 0, soldOut: [], lowStock: [] }));
     await expect(fetchToday('tok')).resolves.toMatchObject({ orders: 3, revenueCentavos: 51000 });
     const [url, init] = lastCall(fetchMock);
     expect(url).toMatch(/\/api\/v1\/admin\/today$/);

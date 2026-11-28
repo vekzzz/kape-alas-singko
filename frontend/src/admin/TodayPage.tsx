@@ -64,6 +64,19 @@ export function TodayPage() {
         </li>
       </ul>
 
+      {data.lowStock.length > 0 && (
+        <section className="panel" aria-label="Running low">
+          <h2>Running low</h2>
+          <ul className="chips">
+            {data.lowStock.map((item) => (
+              <li key={item.itemId} className="chip">
+                {item.name}: {item.remaining} left
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="panel" aria-label="Sold out">
         <h2>Sold out now</h2>
         {data.soldOut.length === 0 ? (

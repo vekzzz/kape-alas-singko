@@ -24,8 +24,9 @@ import { HttpError, errorBody, parseOrThrow } from '../http.js';
 import { loadStaffOrdersForDay } from '../orders/loadOrder.js';
 import { PUBLIC_ID_PATTERN } from '../orders/orderNumber.js';
 import { loadShopTimezone } from '../read/loadTimezone.js';
+import { loadStaffMenu } from '../staff/staffMenu.js';
 import { clearOldData } from '../staff/housekeeping.js';
-import { changeOrderStatus, recordPayment, setAcceptingOrders, setItemSoldOut } from '../staff/staffOrders.js';
+import { changeOrderStatus, recordPayment, setAcceptingOrders, updateItemAvailability } from '../staff/staffOrders.js';
 
 export type StaffRouterOptions = {
   db: Database;
@@ -140,8 +141,12 @@ export function createStaffRouter({ db, now, loginAttempts, log }: StaffRouterOp
   });
 
   router.patch('/menu-items/:id', async (req, res) => {
-    const { isSoldOut } = parseOrThrow(staffMenuItemPatchSchema, req.body);
-    res.json(await setItemSoldOut(db, staffOf(res).id, String(req.params.id), isSoldOut));
+    const patch = parseOrThrow(staffMenuItemPatchSchema, req.body);
+    res.json(await updateItemAvailability(db, staffOf(res).id, String(req.params.id), patch));
+  });
+
+  router.get('/menu', async (_req, res) => {
+    res.json(await loadStaffMenu(db));
   });
 
   router.patch('/shop', async (req, res) => {

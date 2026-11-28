@@ -63,7 +63,7 @@ export function MenuRail({ items, activeIndex, onSelect, onStep }: MenuRailProps
                 {active && <motion.span layoutId="chip-pill" className="pill" transition={{ type: 'spring', stiffness: 300, damping: 30 }} />}
                 <ProductIcon item={item} size={36} />
                 <span>{item.name}</span>
-                <span className="chip-price num">{item.soldOut ? 'Sold out' : formatPeso(item.price)}</span>
+                <span className="chip-price num">{item.soldOut ? 'Sold out' : item.remaining ? `${formatPeso(item.price)} · ${item.remaining} left` : formatPeso(item.price)}</span>
               </button>
             );
           })}

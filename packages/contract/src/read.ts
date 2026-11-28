@@ -43,7 +43,10 @@ export const menuItemSchema = z.object({
   art: artKindSchema,
   coffeeRatio: z.number().nullable(),
   icedOnly: z.boolean(),
+  /** Marked sold out by staff, or its count ran out. */
   isSoldOut: z.boolean(),
+  /** How many are left, but only when 3 or fewer and the item is counted; otherwise null. The menu shows "Only 2 left". */
+  remaining: z.number().int().nullable().default(null),
   /** Customizations this item offers, with the value picked by default. */
   options: z.array(z.object({ optionGroupId: z.string(), defaultValueId: z.number().int().nullable() })),
 });

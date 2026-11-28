@@ -22,6 +22,10 @@ export type ItemForm = {
   /** 0 to 100, for the slider. */
   coffeePercent: number;
   icedOnly: boolean;
+  /** Whether the item is counted: its count goes down with each order and it sells out at 0. */
+  countStock: boolean;
+  /** How many are left, as typed. Only used when `countStock` is on. */
+  stock: string;
   /** An option group id offered by this item, with the value picked at first. Groups not listed are not offered. */
   options: Record<string, number>;
 };
@@ -41,7 +45,7 @@ export function pesosText(centavos: number): string {
 }
 
 export function emptyForm(groupId: string): ItemForm {
-  return { name: '', groupId, description: '', note: '', price: '', look: '', art: 'cup', hasCoffee: false, coffeePercent: 50, icedOnly: false, options: {} };
+  return { name: '', groupId, description: '', note: '', price: '', look: '', art: 'cup', hasCoffee: false, coffeePercent: 50, icedOnly: false, countStock: false, stock: '', options: {} };
 }
 
 export function formFromItem(item: AdminMenuItem): ItemForm {
@@ -56,6 +60,8 @@ export function formFromItem(item: AdminMenuItem): ItemForm {
     hasCoffee: item.coffeeRatio !== null,
     coffeePercent: Math.round((item.coffeeRatio ?? 0.5) * 100),
     icedOnly: item.icedOnly,
+    countStock: item.stockQuantity !== null,
+    stock: item.stockQuantity === null ? '' : String(item.stockQuantity),
     options: Object.fromEntries(item.options.flatMap((option) => (option.defaultValueId === null ? [] : [[option.optionGroupId, option.defaultValueId]]))),
   };
 }
@@ -78,6 +84,8 @@ export type FormResult = { ok: true; request: AdminMenuItemCreateRequest } | { o
 export function requestFromForm(form: ItemForm): FormResult {
   const centavos = parsePesos(form.price);
   const errors: Record<string, string> = {};
+  const stockText = form.stock.trim();
+  if (form.countStock && !/^\d+$/.test(stockText)) errors.stockQuantity = 'Enter how many there are, like 12';
   if (centavos === null) errors.price = 'Enter a price like 180 or 180.50';
   if (form.look === '') errors.look = 'Pick a colour set';
 
@@ -91,6 +99,7 @@ export function requestFromForm(form: ItemForm): FormResult {
     art: form.art,
     coffeeRatio: form.hasCoffee ? form.coffeePercent / 100 : null,
     icedOnly: form.icedOnly,
+    stockQuantity: form.countStock && /^\d+$/.test(stockText) ? Number(stockText) : null,
     options: Object.entries(form.options).map(([optionGroupId, defaultValueId]) => ({ optionGroupId, defaultValueId })),
   };
 

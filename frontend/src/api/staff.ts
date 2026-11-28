@@ -1,5 +1,6 @@
 import {
   staffLoginResponseSchema,
+  staffMenuResponseSchema,
   staffMenuItemResponseSchema,
   staffOrderSchema,
   staffOrdersResponseSchema,
@@ -36,8 +37,18 @@ export function payOrder(token: string, publicId: string, method: PaymentMethod)
   return apiPost(`/api/v1/staff/orders/${encodeURIComponent(publicId)}/payment`, staffOrderSchema, { method }, auth(token));
 }
 
+/** The menu for the board's panel: every item on the menu with its exact count. */
+export function fetchStaffMenu(token: string, signal?: AbortSignal) {
+  return apiGet('/api/v1/staff/menu', staffMenuResponseSchema, signal, auth(token));
+}
+
+/** Marks an item sold out (or back on), and sets or clears how many are left. Send only what changes. */
+export function updateItem(token: string, itemId: string, patch: { isSoldOut?: boolean; stockQuantity?: number | null }) {
+  return apiPatch(`/api/v1/staff/menu-items/${encodeURIComponent(itemId)}`, staffMenuItemResponseSchema, patch, auth(token));
+}
+
 export function setItemSoldOut(token: string, itemId: string, isSoldOut: boolean) {
-  return apiPatch(`/api/v1/staff/menu-items/${encodeURIComponent(itemId)}`, staffMenuItemResponseSchema, { isSoldOut }, auth(token));
+  return updateItem(token, itemId, { isSoldOut });
 }
 
 export function setAcceptingOrders(token: string, acceptingOrders: boolean) {

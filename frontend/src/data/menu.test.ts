@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { catalog } from '../test/menuFixture';
-import { isCustomizable, menuGroupOrder, sortedMenu } from './menu';
+import { MENU_FIXTURE, catalog } from '../test/menuFixture';
+import { buildCatalog, isCustomizable, menuGroupOrder, sortedMenu } from './menu';
 
 describe('buildCatalog', () => {
   it('turns centavos into pesos', () => {
@@ -13,6 +13,12 @@ describe('buildCatalog', () => {
     expect(catalog.getItem('alas-singko')).toMatchObject({ hasExtraShot: true, hasSizes: undefined, hasMilk: undefined });
     expect(isCustomizable(catalog.getItem('latte'))).toBe(true);
     expect(isCustomizable(catalog.getItem('pandesal'))).toBe(false);
+  });
+
+  it('carries how many are left, only when the menu says so', () => {
+    expect(catalog.getItem('pandesal').remaining).toBeUndefined();
+    const few = buildCatalog({ ...MENU_FIXTURE, items: MENU_FIXTURE.items.map((item) => (item.id === 'pandesal' ? { ...item, remaining: 2 } : item)) });
+    expect(few.getItem('pandesal').remaining).toBe(2);
   });
 
   it('reads the default choices from the menu', () => {

@@ -32,6 +32,8 @@ export type MenuItem = {
   stageInk: string;
   art: ArtKind;
   soldOut?: boolean;
+  /** How many are left, when only a few are. The menu says "Only 2 left". */
+  remaining?: number;
   hasSizes?: boolean;
   hasTemperatures?: boolean;
   hasMilk?: boolean;
@@ -81,6 +83,7 @@ export function buildCatalog(menu: MenuResponse): Catalog {
       stageInk: item.stageInk,
       art: item.art,
       soldOut: item.isSoldOut || undefined,
+      remaining: item.remaining ?? undefined,
       hasSizes: offered.has('size') || undefined,
       hasTemperatures: offered.has('temperature') || undefined,
       hasMilk: offered.has('milk') || undefined,

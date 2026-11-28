@@ -82,3 +82,7 @@ export type OrderResponse = z.infer<typeof orderResponseSchema>;
 /** `details` on the 409 answers to POST /orders. */
 export const priceChangedDetailsSchema = z.object({ totalCentavos: z.number().int() });
 export const itemUnavailableDetailsSchema = z.object({ items: z.array(z.string()) });
+
+/** `details` on a 409 NOT_ENOUGH_STOCK: for each item with fewer left than ordered, how many are left. */
+export const notEnoughStockDetailsSchema = z.object({ items: z.array(z.object({ itemId: z.string(), name: z.string(), available: z.number().int() })) });
+export type NotEnoughStockDetails = z.infer<typeof notEnoughStockDetailsSchema>;

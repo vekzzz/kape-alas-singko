@@ -50,6 +50,7 @@ function BuyDetails({ item, direction, onCustomize }: BuyPanelProps) {
       </p>
       <p>{item.description}</p>
       {item.note && <p className="strong">{item.note}</p>}
+      {item.remaining && !item.soldOut && <p className="strong few-left">Only {item.remaining} left today.</p>}
 
       {item.soldOut ? (
         <p className="strong">Sorry, we've sold out of this today. It's back tomorrow{opensTomorrow !== null && ` from ${formatTime(opensTomorrow)}`}.</p>

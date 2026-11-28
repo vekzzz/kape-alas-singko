@@ -51,7 +51,12 @@ export function lookOf(colours: { tone: string; stageBackground: string; stageIn
   return found?.id ?? null;
 }
 
-export const adminMenuItemSchema = menuItemSchema.extend({
+/** The most an item's count can be set to. */
+export const STOCK_MAX = 999;
+
+export const adminMenuItemSchema = menuItemSchema.omit({ remaining: true }).extend({
+  /** How many are left, or null when the item is not counted. Counted items sell out at 0. */
+  stockQuantity: z.number().int().nullable(),
   /** The preset these colours match, or null. */
   look: itemLookSchema.nullable(),
   isActive: z.boolean(),
@@ -83,6 +88,8 @@ export const adminMenuResponseSchema = z.object({
 });
 export type AdminMenuResponse = z.infer<typeof adminMenuResponseSchema>;
 
+const stockQuantitySchema = z.number('Use a whole number').int('Use a whole number').min(0, 'The count cannot be negative').max(STOCK_MAX, `The count cannot be more than ${STOCK_MAX}`).nullable();
+
 const itemFields = {
   groupId: z.string().min(1, 'Pick a menu group'),
   name: z.string().trim().min(1, 'Give the item a name').max(ITEM_LIMITS.nameMax, `Keep the name to ${ITEM_LIMITS.nameMax} characters`),
@@ -113,11 +120,11 @@ const itemFields = {
     .refine((options) => new Set(options.map((option) => option.optionGroupId)).size === options.length, 'An option can only be offered once'),
 };
 
-export const adminMenuItemCreateRequestSchema = z.object(itemFields);
+export const adminMenuItemCreateRequestSchema = z.object({ ...itemFields, /** Leave out, or null, for an item that is not counted. */ stockQuantity: stockQuantitySchema.optional() });
 export type AdminMenuItemCreateRequest = z.input<typeof adminMenuItemCreateRequestSchema>;
 
 export const adminMenuItemPatchRequestSchema = z
-  .object(itemFields)
+  .object({ ...itemFields, stockQuantity: stockQuantitySchema })
   .partial()
   .extend({
     isSoldOut: z.boolean().optional(),

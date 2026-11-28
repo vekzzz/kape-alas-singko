@@ -32,13 +32,14 @@ Everything under `/api/v1/staff` except login needs `Authorization: Bearer <toke
 | GET | `/staff/orders?date=&since=` | One business day's orders (default today), soonest pickup first, with the customer's phone and payment. With `since` (the `cursor` from the last reply) only orders that changed after it. |
 | POST | `/staff/orders/:publicId/status` | `{ from, to, reason? }`. One step forward or back, or `cancelled` with a reason. |
 | POST | `/staff/orders/:publicId/payment` | `{ method: "cash" \| "gcash" }`. |
-| PATCH | `/staff/menu-items/:id` | `{ isSoldOut }`. |
+| PATCH | `/staff/menu-items/:id` | `{ isSoldOut?, stockQuantity? }`: mark sold out, and set (0 to 999) or clear (`null`) how many are left. |
+| GET | `/staff/menu` | Every item on the menu with its exact stock count, for the board's panel. |
 | PATCH | `/staff/shop` | `{ acceptingOrders }`: pause or resume online orders. |
 | POST | `/staff/me/password` | `{ currentPassword, newPassword }` (10+ characters). Any role. Signs out your other devices. |
 
 ### Admin (managers only)
 
-Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slices 1 to 3 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
+Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slices 1 to 4 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
 
 | Method | Path | What |
 | --- | --- | --- |

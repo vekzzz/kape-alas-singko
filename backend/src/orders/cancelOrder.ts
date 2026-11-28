@@ -4,6 +4,7 @@ import type { Database } from '../db/client.js';
 import { orderStatusEvents, orders } from '../db/schema.js';
 import { HttpError } from '../http.js';
 import { loadOrderByPublicId } from './loadOrder.js';
+import { restoreStock } from './stock.js';
 
 /**
  * A customer can cancel until the bar starts the order. The update only applies while the status is still
@@ -18,6 +19,7 @@ export async function cancelOrderAsCustomer(db: Database, publicId: string): Pro
       .returning({ id: orders.id });
     if (!row) return false;
     await tx.insert(orderStatusEvents).values({ orderId: row.id, status: 'cancelled', actor: 'customer' });
+    await restoreStock(tx, row.id);
     return true;
   });
 

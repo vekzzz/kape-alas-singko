@@ -285,7 +285,7 @@ describe('PATCH /api/v1/staff/menu-items/:id', () => {
   it('marks an item sold out: customers see it and cannot order it', async () => {
     const res = await patch('/menu-items/latte', { isSoldOut: true });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: 'latte', isSoldOut: true });
+    expect(res.body).toEqual({ id: 'latte', isSoldOut: true, stockQuantity: null });
 
     const menu = (await request(app).get('/api/v1/menu')).body;
     expect(menu.items.find((item: { id: string }) => item.id === 'latte').isSoldOut).toBe(true);
@@ -307,6 +307,7 @@ describe('PATCH /api/v1/staff/menu-items/:id', () => {
   it('answers 404 for an unknown item and 400 for a bad body', async () => {
     expect((await patch('/menu-items/no-such-item', { isSoldOut: true })).status).toBe(404);
     expect((await patch('/menu-items/latte', { isSoldOut: 'yes' })).status).toBe(400);
+    expect((await patch('/menu-items/latte', {})).status).toBe(400);
   });
 });
 

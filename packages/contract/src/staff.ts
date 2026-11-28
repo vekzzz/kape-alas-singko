@@ -129,9 +129,22 @@ export type StaffPaymentRequest = z.infer<typeof staffPaymentRequestSchema>;
 /** `details` on the 409 STATUS_CONFLICT answer: where the order really is. */
 export const statusConflictDetailsSchema = z.object({ order: staffOrderSchema });
 
-export const staffMenuItemPatchSchema = z.object({ isSoldOut: z.boolean() });
-export const staffMenuItemResponseSchema = z.object({ id: z.string(), isSoldOut: z.boolean() });
+/** The board can mark an item sold out, and set or clear how many are left. At least one of the two. */
+export const staffMenuItemPatchSchema = z
+  .object({
+    isSoldOut: z.boolean().optional(),
+    stockQuantity: z.number().int('Use a whole number').min(0, 'The count cannot be negative').max(999, 'The count cannot be more than 999').nullable().optional(),
+  })
+  .refine((patch) => patch.isSoldOut !== undefined || patch.stockQuantity !== undefined, 'Nothing to change');
+export const staffMenuItemResponseSchema = z.object({ id: z.string(), isSoldOut: z.boolean(), stockQuantity: z.number().int().nullable() });
 export type StaffMenuItemResponse = z.infer<typeof staffMenuItemResponseSchema>;
+
+/** The menu as the board's stock panel needs it: exact counts, which the customer menu hides above 3. Active items only. */
+export const staffMenuResponseSchema = z.object({
+  groups: z.array(z.object({ id: z.string(), name: z.string() })),
+  items: z.array(z.object({ id: z.string(), groupId: z.string(), name: z.string(), isSoldOut: z.boolean(), stockQuantity: z.number().int().nullable() })),
+});
+export type StaffMenuResponse = z.infer<typeof staffMenuResponseSchema>;
 
 export const staffShopPatchSchema = z.object({ acceptingOrders: z.boolean() });
 export const staffShopResponseSchema = z.object({ acceptingOrders: z.boolean() });

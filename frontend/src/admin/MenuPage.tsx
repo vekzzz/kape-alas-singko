@@ -68,7 +68,8 @@ function ItemRow({ menu, item, position, onChanged, onMoved }: RowProps) {
           saveLabel="Save changes"
           busy={save.isPending}
           problem={problem}
-          onSave={(request) => save.mutate({ ...request, updatedAt: item.updatedAt })}
+          // The count moves with every sale, so an edit only touches it when the manager changed the field.
+          onSave={({ stockQuantity, ...request }) => save.mutate({ ...request, ...((stockQuantity ?? null) !== item.stockQuantity ? { stockQuantity } : {}), updatedAt: item.updatedAt })}
           onCancel={() => {
             setEditing(false);
             setProblem(null);
@@ -85,6 +86,7 @@ function ItemRow({ menu, item, position, onChanged, onMoved }: RowProps) {
         <div>
           <strong>{item.name}</strong>
           {item.isSoldOut && <span className="tag tag-off"> Sold out</span>}
+          {item.stockQuantity !== null && <span className={item.stockQuantity === 0 ? 'tag tag-off' : 'tag'}> {item.stockQuantity === 0 ? 'None left' : `${item.stockQuantity} left`}</span>}
           {item.note && <span className="tag"> {item.note}</span>}
           <div className="muted">{item.description}</div>
         </div>

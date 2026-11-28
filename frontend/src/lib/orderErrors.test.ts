@@ -15,6 +15,15 @@ describe('placeOrderMessage', () => {
     expect(placeOrderMessage(apiError('ITEM_UNAVAILABLE', { details: { items: ['Latte', 'Pan de sal', 'Banana loaf'] } }))).toContain('Latte, Pan de sal and Banana loaf');
   });
 
+  it('says how many are left when there are not enough', () => {
+    const one = placeOrderMessage(apiError('NOT_ENOUGH_STOCK', { details: { items: [{ itemId: 'ensaymada', name: 'Ensaymada', available: 2 }] } }));
+    expect(one).toContain('only 2 Ensaymada');
+    expect(one).toMatch(/Lower the quantity/);
+    const two = placeOrderMessage(apiError('NOT_ENOUGH_STOCK', { details: { items: [{ itemId: 'a', name: 'Ensaymada', available: 1 }, { itemId: 'b', name: 'Pan de sal', available: 3 }] } }));
+    expect(two).toContain('only 1 Ensaymada and only 3 Pan de sal');
+    expect(placeOrderMessage(apiError('NOT_ENOUGH_STOCK'))).toMatch(/Lower the quantity/);
+  });
+
   it('has a message for each refusal', () => {
     expect(placeOrderMessage(apiError('SLOT_UNAVAILABLE'))).toMatch(/pickup time/);
     expect(placeOrderMessage(apiError('ORDERS_PAUSED'))).toMatch(/paused/);
@@ -43,6 +52,7 @@ describe('staleAfter', () => {
   it('says which data to look at again', () => {
     expect(staleAfter(apiError('PRICE_CHANGED'))).toEqual(['menu']);
     expect(staleAfter(apiError('ITEM_UNAVAILABLE'))).toEqual(['menu']);
+    expect(staleAfter(apiError('NOT_ENOUGH_STOCK'))).toEqual(['menu']);
     expect(staleAfter(apiError('SLOT_UNAVAILABLE'))).toContain('pickup-slots');
     expect(staleAfter(apiError('ORDERS_PAUSED'))).toContain('shop');
     expect(staleAfter(new TypeError('Failed to fetch'))).toEqual([]);

@@ -689,3 +689,53 @@ a {
     animation: none;
   }
 }
+
+/* ---------- Stock counts in the menu panel ---------- */
+
+.panel-body li {
+  flex-wrap: wrap;
+}
+.item-controls {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+.stock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.stock input {
+  width: 84px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+}
+.stock-step {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+.stock-count {
+  min-width: 36px;
+  text-align: center;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.stock-none {
+  color: var(--late);
+}
+.stock-bad {
+  color: var(--late);
+  font-weight: 700;
+}

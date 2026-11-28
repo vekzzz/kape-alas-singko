@@ -81,6 +81,8 @@ export const menuItems = pgTable(
     coffeeRatio: real('coffee_ratio'),
     icedOnly: boolean('iced_only').notNull().default(false),
     isSoldOut: boolean('is_sold_out').notNull().default(false),
+    /** How many are left. Null means the item is not counted. A counted item sells out at 0. */
+    stockQuantity: smallint('stock_quantity'),
     isActive: boolean('is_active').notNull().default(true),
     position: smallint().notNull(),
     createdAt: stamp('created_at'),
@@ -88,6 +90,7 @@ export const menuItems = pgTable(
   },
   (t) => [
     check('menu_items_price_check', sql`${t.basePriceCentavos} >= 0`),
+    check('menu_items_stock_check', sql`${t.stockQuantity} is null or ${t.stockQuantity} between 0 and 999`),
     check('menu_items_art_check', oneOf(t.art, ART_KINDS)),
     check('menu_items_coffee_ratio_check', sql`${t.coffeeRatio} is null or (${t.coffeeRatio} >= 0 and ${t.coffeeRatio} <= 1)`),
     index('menu_items_group_idx').on(t.groupId, t.position),
