@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { artKindSchema } from './common.js';
-import { menuItemSchema, menuResponseSchema } from './read.js';
+import { menuGroupSchema, menuItemSchema, optionGroupSchema, optionValueSchema } from './read.js';
 
 // ---------------------------------------------------------------------------
 // Menu items, as the admin edits them
@@ -61,8 +61,26 @@ export const adminMenuItemSchema = menuItemSchema.extend({
 });
 export type AdminMenuItem = z.infer<typeof adminMenuItemSchema>;
 
-/** Everything the menu screens need: archived items included, in group and position order. */
-export const adminMenuResponseSchema = menuResponseSchema.extend({ items: z.array(adminMenuItemSchema) });
+/** A menu group as the admin sees it: archived ones included, each with a version for editing. */
+export const adminMenuGroupSchema = menuGroupSchema.extend({
+  isActive: z.boolean(),
+  /** Send it back with an edit. If the group changed in between, the answer is EDIT_CONFLICT. */
+  updatedAt: z.iso.datetime(),
+});
+export type AdminMenuGroup = z.infer<typeof adminMenuGroupSchema>;
+
+export const adminOptionValueSchema = optionValueSchema.extend({ updatedAt: z.iso.datetime() });
+export type AdminOptionValue = z.infer<typeof adminOptionValueSchema>;
+
+export const adminOptionGroupSchema = optionGroupSchema.extend({ values: z.array(adminOptionValueSchema) });
+export type AdminOptionGroup = z.infer<typeof adminOptionGroupSchema>;
+
+/** Everything the menu screens need: archived items and groups included, in group and position order. */
+export const adminMenuResponseSchema = z.object({
+  groups: z.array(adminMenuGroupSchema),
+  optionGroups: z.array(adminOptionGroupSchema),
+  items: z.array(adminMenuItemSchema),
+});
 export type AdminMenuResponse = z.infer<typeof adminMenuResponseSchema>;
 
 const itemFields = {
@@ -119,3 +137,71 @@ export type AdminMenuItemsResponse = z.infer<typeof adminMenuItemsResponseSchema
 
 /** `details` on a 409 EDIT_CONFLICT for a menu item: the item as it is now. */
 export const itemEditConflictDetailsSchema = z.object({ current: adminMenuItemSchema });
+
+// ---------------------------------------------------------------------------
+// Menu groups and option prices
+// ---------------------------------------------------------------------------
+
+export const GROUP_LIMITS = {
+  nameMax: 30,
+  taglineMax: 120,
+  optionLabelMax: 30,
+  /** ₱1,000, in centavos. */
+  optionDeltaMaxCentavos: 100_000,
+} as const;
+
+const groupFields = {
+  name: z.string().trim().min(1, 'Give the group a name').max(GROUP_LIMITS.nameMax, `Keep the name to ${GROUP_LIMITS.nameMax} characters`),
+  tagline: z.string().trim().min(1, 'Add a line about this group').max(GROUP_LIMITS.taglineMax, `Keep the line to ${GROUP_LIMITS.taglineMax} characters`),
+};
+
+export const adminMenuGroupCreateRequestSchema = z.object(groupFields);
+export type AdminMenuGroupCreateRequest = z.input<typeof adminMenuGroupCreateRequestSchema>;
+
+export const adminMenuGroupPatchRequestSchema = z
+  .object(groupFields)
+  .partial()
+  .extend({
+    /** `false` archives the group (it must have no active items); `true` restores it to the end of both orders. */
+    isActive: z.boolean().optional(),
+    updatedAt: z.iso.datetime(),
+  })
+  .refine((patch) => Object.entries(patch).some(([key, value]) => key !== 'updatedAt' && value !== undefined), 'Nothing to change');
+export type AdminMenuGroupPatchRequest = z.input<typeof adminMenuGroupPatchRequestSchema>;
+
+/** Which of the two orders a group is moved in: before 11 AM and after 6 PM, or 11 AM to 6 PM. */
+export const MENU_ORDERS = ['morning', 'afternoon'] as const;
+export const menuOrderSchema = z.enum(MENU_ORDERS);
+export type MenuOrder = z.infer<typeof menuOrderSchema>;
+
+export const adminGroupMoveRequestSchema = z.object({ direction: z.enum(['up', 'down']), list: menuOrderSchema });
+export type AdminGroupMoveRequest = z.infer<typeof adminGroupMoveRequestSchema>;
+
+export const adminMenuGroupsResponseSchema = z.object({ groups: z.array(adminMenuGroupSchema) });
+export type AdminMenuGroupsResponse = z.infer<typeof adminMenuGroupsResponseSchema>;
+
+/** `details` on a 409 IN_USE: what is in the way. */
+export const inUseDetailsSchema = z.object({ items: z.array(z.object({ id: z.string(), name: z.string() })) });
+
+/** `details` on a 409 EDIT_CONFLICT for a menu group: the group as it is now. */
+export const groupEditConflictDetailsSchema = z.object({ current: adminMenuGroupSchema });
+
+/**
+ * Only the price and the label of an existing choice can be edited. (New options and choices need the customer app
+ * to draw them, which it does not yet: it knows size, temperature, milk and extra shot.)
+ */
+export const adminOptionValuePatchRequestSchema = z
+  .object({
+    label: z.string().trim().min(1, 'Give the choice a name').max(GROUP_LIMITS.optionLabelMax, `Keep the name to ${GROUP_LIMITS.optionLabelMax} characters`),
+    priceDeltaCentavos: z
+      .number('Enter a price')
+      .int('Enter a price in whole centavos')
+      .min(0, 'The extra price cannot be negative')
+      .max(GROUP_LIMITS.optionDeltaMaxCentavos, 'The extra price is more than ₱1,000'),
+  })
+  .partial()
+  .extend({ updatedAt: z.iso.datetime() })
+  .refine((patch) => patch.label !== undefined || patch.priceDeltaCentavos !== undefined, 'Nothing to change');
+export type AdminOptionValuePatchRequest = z.input<typeof adminOptionValuePatchRequestSchema>;
+
+export const optionValueEditConflictDetailsSchema = z.object({ current: adminOptionValueSchema });

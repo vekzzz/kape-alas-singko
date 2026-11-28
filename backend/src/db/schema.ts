@@ -58,6 +58,9 @@ export const menuGroups = pgTable('menu_groups', {
   tagline: text().notNull(),
   morningPosition: smallint('morning_position').notNull(),
   afternoonPosition: smallint('afternoon_position').notNull(),
+  /** Archived groups are hidden from customers. A group can only be archived when it has no active items. */
+  isActive: boolean('is_active').notNull().default(true),
+  updatedAt: stamp('updated_at'),
 });
 
 export const menuItems = pgTable(
@@ -113,6 +116,7 @@ export const optionValues = pgTable(
     label: text().notNull(),
     priceDeltaCentavos: integer('price_delta_centavos').notNull().default(0),
     position: smallint().notNull(),
+    updatedAt: stamp('updated_at'),
   },
   (t) => [
     unique('option_values_group_code_key').on(t.groupId, t.code),

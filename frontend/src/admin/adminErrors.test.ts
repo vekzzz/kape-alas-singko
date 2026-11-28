@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiRequestError } from '../api/client';
-import { adminErrorMessage, editConflictAccount, isForbidden } from './adminErrors';
+import { adminErrorMessage, editConflictAccount, groupEditConflict, isForbidden, itemsInTheWay, valueEditConflict } from './adminErrors';
 
 const account = { id: 2, name: 'Ana', email: 'ana@example.com', role: 'barista', isActive: true, createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-28T01:00:00.000Z' };
 
@@ -14,6 +14,34 @@ describe('editConflictAccount', () => {
     expect(editConflictAccount(new ApiRequestError('x', 409, 'LAST_MANAGER'))).toBeNull();
     expect(editConflictAccount(new ApiRequestError('x', 409, 'EDIT_CONFLICT', { details: { current: 5 } }))).toBeNull();
     expect(editConflictAccount(new Error('x'))).toBeNull();
+  });
+});
+
+describe('groupEditConflict and valueEditConflict', () => {
+  const group = { id: 'bakery', name: 'Bakery', tagline: 'Warm.', morningPosition: 3, afternoonPosition: 3, isActive: true, updatedAt: '2026-11-28T01:00:00.000Z' };
+  const value = { id: 6, code: 'oat', label: 'Oat milk', priceDeltaCentavos: 4000, updatedAt: '2026-11-28T01:00:00.000Z' };
+
+  it('return the row as it is now', () => {
+    expect(groupEditConflict(new ApiRequestError('x', 409, 'EDIT_CONFLICT', { details: { current: group } }))).toEqual(group);
+    expect(valueEditConflict(new ApiRequestError('x', 409, 'EDIT_CONFLICT', { details: { current: value } }))).toEqual(value);
+  });
+
+  it('ignore other errors, and details of the wrong shape', () => {
+    expect(groupEditConflict(new ApiRequestError('x', 409, 'IN_USE'))).toBeNull();
+    expect(groupEditConflict(new ApiRequestError('x', 409, 'EDIT_CONFLICT', { details: { current: value } }))).toBeNull();
+    expect(valueEditConflict(new Error('x'))).toBeNull();
+  });
+});
+
+describe('itemsInTheWay', () => {
+  it('names the items that stop a group being archived', () => {
+    const error = new ApiRequestError('Bakery still has 2 items', 409, 'IN_USE', { details: { items: [{ id: 'pandesal', name: 'Pan de sal' }, { id: 'ensaymada', name: 'Ensaymada' }] } });
+    expect(itemsInTheWay(error)).toEqual(['Pan de sal', 'Ensaymada']);
+  });
+
+  it('is empty for anything else', () => {
+    expect(itemsInTheWay(new ApiRequestError('x', 409, 'EDIT_CONFLICT'))).toEqual([]);
+    expect(itemsInTheWay(new ApiRequestError('x', 409, 'IN_USE', { details: 5 }))).toEqual([]);
   });
 });
 

@@ -1,16 +1,23 @@
 import {
+  adminMenuGroupSchema,
+  adminMenuGroupsResponseSchema,
   adminMenuItemSchema,
   adminMenuItemsResponseSchema,
   adminMenuResponseSchema,
+  adminOptionValueSchema,
   adminResetPasswordResponseSchema,
   adminStaffCreateResponseSchema,
   adminStaffListResponseSchema,
   adminStaffSchema,
   adminTodayResponseSchema,
   auditResponseSchema,
+  type AdminMenuGroupCreateRequest,
+  type AdminMenuGroupPatchRequest,
   type AdminMenuItemCreateRequest,
   type AdminMenuItemPatchRequest,
+  type AdminOptionValuePatchRequest,
   type AdminStaffCreateRequest,
+  type MenuOrder,
   type AdminStaffPatchRequest,
   type AuditQuery,
 } from '@kape/contract';
@@ -55,6 +62,23 @@ export function updateMenuItem(token: string, id: string, request: AdminMenuItem
 /** Moves an item one place within its group. Replies with every item of that group. */
 export function moveMenuItem(token: string, id: string, direction: 'up' | 'down') {
   return apiPost(`${ADMIN}/menu-items/${encodeURIComponent(id)}/move`, adminMenuItemsResponseSchema, { direction }, auth(token));
+}
+
+export function createMenuGroup(token: string, request: AdminMenuGroupCreateRequest) {
+  return apiPost(`${ADMIN}/menu-groups`, adminMenuGroupSchema, request, auth(token));
+}
+
+export function updateMenuGroup(token: string, id: string, request: AdminMenuGroupPatchRequest) {
+  return apiPatch(`${ADMIN}/menu-groups/${encodeURIComponent(id)}`, adminMenuGroupSchema, request, auth(token));
+}
+
+/** Moves a group one place in the morning or the afternoon order. Replies with every group. */
+export function moveMenuGroup(token: string, id: string, direction: 'up' | 'down', list: MenuOrder) {
+  return apiPost(`${ADMIN}/menu-groups/${encodeURIComponent(id)}/move`, adminMenuGroupsResponseSchema, { direction, list }, auth(token));
+}
+
+export function updateOptionValue(token: string, id: number, request: AdminOptionValuePatchRequest) {
+  return apiPatch(`${ADMIN}/option-values/${id}`, adminOptionValueSchema, request, auth(token));
 }
 
 /** Only the filters that are set go into the address. */

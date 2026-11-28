@@ -52,7 +52,8 @@ export function ItemEditor({ menu, initial, heading, saveLabel, busy, problem, o
       </span>
     ) : null;
 
-  const groups = [...menu.groups].sort((a, b) => a.morningPosition - b.morningPosition);
+  // Only groups on the menu: an item cannot go into an archived one. (Editing an item that sits in one keeps it listed.)
+  const groups = [...menu.groups].filter((group) => group.isActive || group.id === initial.groupId).sort((a, b) => a.morningPosition - b.morningPosition);
 
   return (
     <form className="panel item-form" onSubmit={submit} aria-label={heading} aria-busy={busy} noValidate>

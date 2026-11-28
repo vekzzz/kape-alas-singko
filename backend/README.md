@@ -38,7 +38,7 @@ Everything under `/api/v1/staff` except login needs `Authorization: Bearer <toke
 
 ### Admin (managers only)
 
-Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slices 1 and 2 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
+Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slices 1 to 3 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
 
 | Method | Path | What |
 | --- | --- | --- |
@@ -50,6 +50,10 @@ Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FO
 | GET | `/admin/menu` | Groups, options and every item, archived ones too, each with its `updatedAt`. |
 | POST | `/admin/menu-items` | Adds an item at the end of its group; the id is made from the name. |
 | PATCH | `/admin/menu-items/:id` | Any item field plus `updatedAt` (stale is `409 EDIT_CONFLICT`). `isActive: false` archives, `true` restores. |
+| POST | `/admin/menu-groups` | `{ name, tagline }`. Goes last in both orders. |
+| PATCH | `/admin/menu-groups/:id` | `{ name?, tagline?, isActive?, updatedAt }`. Archiving a group with active items is `409 IN_USE`. |
+| POST | `/admin/menu-groups/:id/move` | `{ direction, list: "morning" or "afternoon" }`. |
+| PATCH | `/admin/option-values/:id` | `{ label?, priceDeltaCentavos?, updatedAt }`: the extra price of Large, Oat milk and so on. |
 | POST | `/admin/menu-items/:id/move` | `{ direction: "up" \| "down" }` within the group. |
 | GET | `/admin/audit?staffId=&entity=&from=&to=&cursor=` | Who changed what, newest first, 50 a page. Also records the board's sold-out and pause switches. |
 

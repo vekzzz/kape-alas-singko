@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auditPath, changeMyPassword, createAdminStaff, fetchAudit, fetchToday, resetAdminStaffPassword, updateAdminStaff } from './admin';
+import { auditPath, changeMyPassword, createAdminStaff, createMenuGroup, fetchAudit, fetchToday, moveMenuGroup, resetAdminStaffPassword, updateAdminStaff, updateMenuGroup, updateOptionValue } from './admin';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -55,6 +55,30 @@ describe('admin api', () => {
     const fetchMock = stub(json({ entries: [], nextCursor: null }));
     await expect(fetchAudit('tok', { entity: 'staff' })).resolves.toEqual({ entries: [], nextCursor: null });
     expect(lastCall(fetchMock)[0]).toMatch(/\/api\/v1\/admin\/audit\?entity=staff$/);
+  });
+
+  const group = { id: 'brunch', name: 'Brunch', tagline: 'Late.', morningPosition: 4, afternoonPosition: 4, isActive: true, updatedAt: '2026-11-28T01:00:00.000Z' };
+
+  it('adds, edits and moves menu groups', async () => {
+    let fetchMock = stub(json(group, 201));
+    await createMenuGroup('tok', { name: 'Brunch', tagline: 'Late.' });
+    expect(lastCall(fetchMock)[0]).toMatch(/\/api\/v1\/admin\/menu-groups$/);
+
+    fetchMock = stub(json(group));
+    await updateMenuGroup('tok', 'brunch', { isActive: false, updatedAt: group.updatedAt });
+    expect(lastCall(fetchMock)[0]).toMatch(/\/menu-groups\/brunch$/);
+    expect(lastCall(fetchMock)[1].method).toBe('PATCH');
+
+    fetchMock = stub(json({ groups: [group] }));
+    await moveMenuGroup('tok', 'brunch', 'up', 'afternoon');
+    expect(lastCall(fetchMock)[0]).toMatch(/\/menu-groups\/brunch\/move$/);
+    expect(JSON.parse(String(lastCall(fetchMock)[1].body))).toEqual({ direction: 'up', list: 'afternoon' });
+  });
+
+  it('changes the price of a choice', async () => {
+    const fetchMock = stub(json({ id: 6, code: 'oat', label: 'Oat milk', priceDeltaCentavos: 4500, updatedAt: '2026-11-28T01:00:00.000Z' }));
+    await expect(updateOptionValue('tok', 6, { priceDeltaCentavos: 4500, updatedAt: '2026-11-28T01:00:00.000Z' })).resolves.toMatchObject({ priceDeltaCentavos: 4500 });
+    expect(lastCall(fetchMock)[0]).toMatch(/\/api\/v1\/admin\/option-values\/6$/);
   });
 
   it('changes my own password', async () => {

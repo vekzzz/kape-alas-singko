@@ -131,7 +131,7 @@ function NewItem({ menu, onCreated }: { menu: AdminMenuResponse; onCreated: (ite
   const call = useStaffCall();
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const firstGroup = [...menu.groups].sort((a, b) => a.morningPosition - b.morningPosition)[0]?.id ?? '';
+  const firstGroup = menu.groups.filter((group) => group.isActive).sort((a, b) => a.morningPosition - b.morningPosition)[0]?.id ?? '';
   const initial: ItemForm = emptyForm(firstGroup);
 
   const create = useMutation({
@@ -184,10 +184,10 @@ export function MenuPage() {
   }
 
   const data = menu.data;
-  const groups = [...data.groups].sort((a, b) => a.morningPosition - b.morningPosition);
+  const groups = data.groups.filter((group) => group.isActive).sort((a, b) => a.morningPosition - b.morningPosition);
   const byGroup = (groupId: string, active: boolean) =>
     data.items.filter((item) => item.groupId === groupId && item.isActive === active).sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
-  const archived = groups.flatMap((group) => byGroup(group.id, false));
+  const archived = data.groups.flatMap((group) => byGroup(group.id, false));
 
   return (
     <>

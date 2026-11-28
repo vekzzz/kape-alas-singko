@@ -1,10 +1,15 @@
 import {
+  adminGroupMoveRequestSchema,
+  adminMenuGroupCreateRequestSchema,
+  adminMenuGroupPatchRequestSchema,
   adminMenuItemCreateRequestSchema,
   adminMenuItemPatchRequestSchema,
   adminMoveRequestSchema,
+  adminOptionValuePatchRequestSchema,
   adminStaffCreateRequestSchema,
   adminStaffPatchRequestSchema,
   auditQuerySchema,
+  type AdminMenuGroupsResponse,
   type AdminMenuItemsResponse,
   type AdminResetPasswordResponse,
   type AdminStaffCreateResponse,
@@ -12,7 +17,9 @@ import {
 } from '@kape/contract';
 import { Router } from 'express';
 import { listAudit } from '../admin/auditView.js';
+import { createMenuGroup, moveMenuGroup, updateMenuGroup } from '../admin/groupsAdmin.js';
 import { createMenuItem, loadAdminMenu, moveMenuItem, updateMenuItem } from '../admin/menuAdmin.js';
+import { updateOptionValue } from '../admin/optionsAdmin.js';
 import { ITEM_ID_PATTERN } from '../admin/slug.js';
 import { createStaffAccount, listStaff, resetStaffPassword, updateStaffAccount } from '../admin/staffAdmin.js';
 import { loadToday } from '../admin/today.js';
@@ -24,12 +31,17 @@ export type AdminRouterOptions = { db: Database; now: () => Date };
 
 function idFrom(value: string | string[] | undefined): number {
   const id = typeof value === 'string' && /^\d{1,15}$/.test(value) ? Number(value) : NaN;
-  if (!Number.isSafeInteger(id) || id <= 0) throw new HttpError(404, 'NOT_FOUND', 'We could not find that account.');
+  if (!Number.isSafeInteger(id) || id <= 0) throw new HttpError(404, 'NOT_FOUND', 'We could not find that.');
   return id;
 }
 
 function itemIdFrom(value: string | string[] | undefined): string {
   if (typeof value !== 'string' || !ITEM_ID_PATTERN.test(value)) throw new HttpError(404, 'NOT_FOUND', 'We could not find that menu item.');
+  return value;
+}
+
+function groupIdFrom(value: string | string[] | undefined): string {
+  if (typeof value !== 'string' || !ITEM_ID_PATTERN.test(value)) throw new HttpError(404, 'NOT_FOUND', 'We could not find that menu group.');
   return value;
 }
 
@@ -86,6 +98,27 @@ export function createAdminRouter({ db, now }: AdminRouterOptions) {
     const { direction } = parseOrThrow(adminMoveRequestSchema, req.body);
     const body: AdminMenuItemsResponse = { items: await moveMenuItem(db, staffOf(res).id, itemIdFrom(req.params.id), direction) };
     res.json(body);
+  });
+
+  router.post('/menu-groups', async (req, res) => {
+    const request = parseOrThrow(adminMenuGroupCreateRequestSchema, req.body);
+    res.status(201).json(await createMenuGroup(db, staffOf(res).id, request, now()));
+  });
+
+  router.patch('/menu-groups/:id', async (req, res) => {
+    const request = parseOrThrow(adminMenuGroupPatchRequestSchema, req.body);
+    res.json(await updateMenuGroup(db, staffOf(res).id, groupIdFrom(req.params.id), request, now()));
+  });
+
+  router.post('/menu-groups/:id/move', async (req, res) => {
+    const { direction, list } = parseOrThrow(adminGroupMoveRequestSchema, req.body);
+    const body: AdminMenuGroupsResponse = { groups: await moveMenuGroup(db, staffOf(res).id, groupIdFrom(req.params.id), direction, list) };
+    res.json(body);
+  });
+
+  router.patch('/option-values/:id', async (req, res) => {
+    const request = parseOrThrow(adminOptionValuePatchRequestSchema, req.body);
+    res.json(await updateOptionValue(db, staffOf(res).id, idFrom(req.params.id), request, now()));
   });
 
   router.get('/audit', async (req, res) => {

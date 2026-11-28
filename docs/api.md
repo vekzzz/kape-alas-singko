@@ -175,7 +175,7 @@ New error codes:
 | `409 EDIT_CONFLICT` | the `updatedAt` sent is not the row's current one; `details.current` is the row |
 | `409 LAST_MANAGER` | the change would leave no active manager, or a manager tries to deactivate or demote themselves |
 | `409 EMAIL_TAKEN` | another staff member has that email |
-| `409 IN_USE` | archiving an option value that is an item's default, or a menu group that still has active items; `details` names them |
+| `409 IN_USE` | archiving a menu group that still has active items; `details.items` names them |
 | `409 ORDERS_AFFECTED` | an hours or closure change would leave booked orders outside opening time; `details.orders` lists them. Resend with `"confirm": true` to save anyway |
 
 ### Today
@@ -225,26 +225,19 @@ Revenue counts `collected` orders that are paid, by business date. `open` is `re
 
 `look` names a preset from `ITEM_LOOKS` in the contract: one `{ tone, stageBackground, stageInk }` set per name, taken from the colours the seeded menu already uses, so every existing item has a preset. Free hex values are refused. `art` is one of the fixed drawings. `isSoldOut` can also be sent (the board toggles it too; either counts as a change to the item's version). Limits: name 40, description 200 (required), note 80 (empty means none), price ₱0 to ₱10,000 in whole centavos, `coffeeRatio` 0 to 1 or `null`. The item's group, and every option and starting choice, must exist, and each starting choice must belong to its option. Moving an item to another group, or restoring it, puts it at the end of the group. Audited as `create`, `update` (changed fields only, colours as the preset name), `archive` or `restore`. `options` replaces the item's option groups as a whole; each `defaultValueId` must belong to its group.
 
-**Option groups and values.**
+**Option prices.** The customer app draws exactly four options (size, temperature, milk, extra shot) with fixed choices, so for now only the existing choices can be edited. Creating option groups or choices, archiving or reordering them (the first draft of this plan) waits for a later slice that makes the customer app draw any option.
 
 | Endpoint | What |
 | --- | --- |
-| `POST /admin/option-groups` `{ id, label, kind }` | `id` is a slug (`syrup`). Goes last. |
-| `PATCH /admin/option-groups/:id` `{ label?, updatedAt }` | `kind` is fixed once created. |
-| `POST /admin/option-groups/:id/move` `{ direction }` | Reorder groups. |
-| `POST /admin/option-groups/:id/values` `{ code, label, priceDeltaCentavos }` | `code` unique within the group. Goes last. |
-| `PATCH /admin/option-values/:id` `{ label?, priceDeltaCentavos?, isActive?, updatedAt }` | Archiving a default gives `IN_USE`. Archived values disappear from the menu; an order sent with one gets `ITEM_UNAVAILABLE`. |
-| `POST /admin/option-values/:id/move` `{ direction }` | Reorder within the group. |
+| `PATCH /admin/option-values/:id` `{ label?, priceDeltaCentavos?, updatedAt }` | Changes the label or the extra price (₱0 to ₱1,000, whole centavos). The `code` never changes. Stale is `EDIT_CONFLICT`. Checkout uses the new price at once, past orders keep theirs. In a switch (`toggle`) the first choice, the "off" one, must stay at 0 and the other must cost something, or the order would not write it down. Audited as `update` on `milk:oat`-style ids, changed fields only. |
 
-Option groups are never archived; an unused group is simply attached to no item.
-
-**Menu groups.**
+**Menu groups.** Their `id` is made from the name, like an item's, and never changes.
 
 | Endpoint | What |
 | --- | --- |
-| `POST /admin/menu-groups` `{ id, name, tagline }` | Goes last in both orders. |
-| `PATCH /admin/menu-groups/:id` `{ name?, tagline?, isActive?, updatedAt }` | Archiving a group with active items gives `IN_USE`. |
-| `POST /admin/menu-groups/:id/move` `{ direction, list: "morning" \| "afternoon" }` | The two orders are separate. |
+| `POST /admin/menu-groups` `{ name, tagline }` | Name up to 30, tagline up to 120. Goes last in both orders. |
+| `PATCH /admin/menu-groups/:id` `{ name?, tagline?, isActive?, updatedAt }` | `isActive: false` archives: refused with `409 IN_USE` and `details.items` while the group has active items. Restoring puts it last in both orders. An item cannot be added to, or restored into, an archived group (`400`, `fields.groupId`). Archived groups leave the customer menu. |
+| `POST /admin/menu-groups/:id/move` `{ direction, list: "morning" \| "afternoon" }` | The two orders are separate. Renumbers the active groups in that list first, then swaps. Replies `{ groups }` (all of them). Versions are left alone. Archived groups cannot be moved. Audited as `move` with `morningPlace` or `afternoonPlace`. |
 
 Edits reach customers within about a minute (the menu is refetched every 60 s) and the board within 30 s. The server prices every order fresh, so a cart built on old prices gets `PRICE_CHANGED`.
 
@@ -349,7 +342,7 @@ Branch `feature/admin`, cut from `feature/deploy`. The migration only adds colum
 
 1. **Access and shell.** Role check (`403 FORBIDDEN`), `audit_log`, `admin.html` at `/admin` with sign-in and the Today page, staff management (create, edit, deactivate, reset password, last-manager rule), `POST /staff/me/password`, audit view.
 2. **Menu items.** Create, edit, archive, restore, reorder, the look picker, `EDIT_CONFLICT`.
-3. **Options and menu groups.** Option groups and values (archive, default rule), menu groups (morning and afternoon order, archive rule).
+3. **Menu groups and option prices.** Menu groups (add, rename, morning and afternoon order, archive rule) and the price and label of the existing option choices. (Done.) Creating, archiving and reordering option groups and choices is moved to a later slice, 3b, after the customer app is made to draw any option.
 4. **Stock.** `stock_quantity`, the order-time decrement and cancel restore, `NOT_ENOUGH_STOCK`, the board's count control, "Only N left" on the menu.
 5. **Orders and customers.** History with filters, search and cursor, order detail, customer lookup by phone, undo payment, `shop_closed`.
 6. **Reports.** Sales report, the two CSV exports.

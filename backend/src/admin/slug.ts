@@ -20,5 +20,5 @@ export function uniqueSlug(base: string, taken: ReadonlySet<string>): string {
   }
 }
 
-/** Menu item ids are slugs like these. Anything else in an address is simply not found. */
+/** Menu item and menu group ids are slugs like these. Anything else in an address is simply not found. */
 export const ITEM_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,59}$/;

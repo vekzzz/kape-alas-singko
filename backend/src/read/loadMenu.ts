@@ -3,10 +3,10 @@ import { asc, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
 import { menuGroups, menuItemOptionGroups, menuItems, optionGroups, optionValues } from '../db/schema.js';
 
-/** The whole customer-facing menu, nested, in display order. Hidden (inactive) items are left out. */
+/** The whole customer-facing menu, nested, in display order. Archived groups and items are left out. */
 export async function loadMenu(db: Database): Promise<MenuResponse> {
   const [groups, groupRows, valueRows, itemRows, linkRows] = await Promise.all([
-    db.select().from(menuGroups).orderBy(asc(menuGroups.morningPosition)),
+    db.select().from(menuGroups).where(eq(menuGroups.isActive, true)).orderBy(asc(menuGroups.morningPosition)),
     db.select().from(optionGroups).orderBy(asc(optionGroups.position)),
     db.select().from(optionValues).orderBy(asc(optionValues.position)),
     db.select().from(menuItems).where(eq(menuItems.isActive, true)).orderBy(asc(menuItems.groupId), asc(menuItems.position)),

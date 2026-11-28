@@ -144,7 +144,8 @@ a {
   cursor: pointer;
 }
 
-.admin-main > .btn {
+.admin-main > .btn,
+.menu-group > .btn {
   justify-self: start;
 }
 
@@ -622,4 +623,58 @@ legend {
   border-radius: 8px;
   background: #fff;
   font: inherit;
+}
+
+/* ---------- Groups and prices ---------- */
+
+.menu-row-plain {
+  grid-template-columns: 1fr;
+}
+.two-up {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.order-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.order-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.order-list li:last-child {
+  border-bottom: 0;
+}
+.value-list {
+  display: grid;
+  gap: 4px;
+}
+.value-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.value-row:last-child {
+  border-bottom: 0;
+}
+.value-problem {
+  grid-column: 1 / -1;
+}
+.value-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 8px 0;
 }

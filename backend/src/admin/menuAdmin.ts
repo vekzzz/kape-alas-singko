@@ -15,7 +15,8 @@ import type { Database, Executor } from '../db/client.js';
 import { menuGroups, menuItemOptionGroups, menuItems, optionGroups, optionValues } from '../db/schema.js';
 import { nextVersion, sameVersion } from '../db/version.js';
 import { HttpError } from '../http.js';
-import { loadMenu } from '../read/loadMenu.js';
+import { loadAdminGroups } from './groupsAdmin.js';
+import { toAdminValue } from './optionsAdmin.js';
 import { slugify, uniqueSlug } from './slug.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -77,8 +78,18 @@ async function loadItem(tx: Executor, id: string): Promise<AdminMenuItem | null>
 
 /** The whole menu for the admin: the customer menu's groups and options, with every item, archived or not. */
 export async function loadAdminMenu(db: Database): Promise<AdminMenuResponse> {
-  const menu = await loadMenu(db);
-  return { groups: menu.groups, optionGroups: menu.optionGroups, items: await loadItems(db) };
+  const [groups, groupRows, valueRows, items] = await Promise.all([
+    loadAdminGroups(db),
+    db.select().from(optionGroups).orderBy(asc(optionGroups.position)),
+    db.select().from(optionValues).orderBy(asc(optionValues.position)),
+    loadItems(db),
+  ]);
+  const valuesByGroup = Map.groupBy(valueRows, (value) => value.groupId);
+  return {
+    groups,
+    optionGroups: groupRows.map((group) => ({ id: group.id, label: group.label, kind: group.kind as AdminMenuResponse['optionGroups'][number]['kind'], values: (valuesByGroup.get(group.id) ?? []).map(toAdminValue) })),
+    items,
+  };
 }
 
 function lookColours(look: string) {
@@ -87,9 +98,11 @@ function lookColours(look: string) {
   return { tone: found.tone, stageBackground: found.stageBackground, stageInk: found.stageInk };
 }
 
+/** An item can only go into a group that exists and has not been archived. */
 async function requireGroup(tx: Executor, groupId: string): Promise<void> {
-  const [group] = await tx.select({ id: menuGroups.id }).from(menuGroups).where(eq(menuGroups.id, groupId));
+  const [group] = await tx.select({ isActive: menuGroups.isActive }).from(menuGroups).where(eq(menuGroups.id, groupId));
   if (!group) throw invalid('groupId', 'That menu group does not exist');
+  if (!group.isActive) throw invalid('groupId', 'That menu group is archived. Restore it first.');
 }
 
 /** Every default must be a value of the option it belongs to, and every option must exist. */
@@ -221,6 +234,8 @@ export async function updateMenuItem(db: Database, actorId: number, id: string, 
     if (!diff) return current;
 
     if (patch.groupId !== undefined && patch.groupId !== current.groupId) await requireGroup(tx, patch.groupId);
+    // Bringing an item back into a group that has been archived would leave it hidden anyway.
+    if (wanted.isActive && !current.isActive) await requireGroup(tx, wanted.groupId);
     if (patch.options !== undefined) await requireOptions(tx, patch.options);
 
     const colours = patch.look !== undefined ? lookColours(patch.look) : {};

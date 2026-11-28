@@ -1,4 +1,14 @@
-import { itemEditConflictDetailsSchema, staffEditConflictDetailsSchema, type AdminMenuItem, type AdminStaff } from '@kape/contract';
+import {
+  groupEditConflictDetailsSchema,
+  inUseDetailsSchema,
+  itemEditConflictDetailsSchema,
+  optionValueEditConflictDetailsSchema,
+  staffEditConflictDetailsSchema,
+  type AdminMenuGroup,
+  type AdminMenuItem,
+  type AdminOptionValue,
+  type AdminStaff,
+} from '@kape/contract';
 import { ApiRequestError } from '../api/client';
 
 /** The account as it is now, when the server says someone else changed it first. */
@@ -13,6 +23,27 @@ export function itemEditConflict(error: unknown): AdminMenuItem | null {
   if (!(error instanceof ApiRequestError) || error.code !== 'EDIT_CONFLICT') return null;
   const details = itemEditConflictDetailsSchema.safeParse(error.details);
   return details.success ? details.data.current : null;
+}
+
+/** The menu group as it is now, when the server says someone else changed it first. */
+export function groupEditConflict(error: unknown): AdminMenuGroup | null {
+  if (!(error instanceof ApiRequestError) || error.code !== 'EDIT_CONFLICT') return null;
+  const details = groupEditConflictDetailsSchema.safeParse(error.details);
+  return details.success ? details.data.current : null;
+}
+
+/** The option choice as it is now, when the server says someone else changed it first. */
+export function valueEditConflict(error: unknown): AdminOptionValue | null {
+  if (!(error instanceof ApiRequestError) || error.code !== 'EDIT_CONFLICT') return null;
+  const details = optionValueEditConflictDetailsSchema.safeParse(error.details);
+  return details.success ? details.data.current : null;
+}
+
+/** The names in the way when a group cannot be archived yet: "Ensaymada, Pan de sal". */
+export function itemsInTheWay(error: unknown): string[] {
+  if (!(error instanceof ApiRequestError) || error.code !== 'IN_USE') return [];
+  const details = inUseDetailsSchema.safeParse(error.details);
+  return details.success ? details.data.items.map((item) => item.name) : [];
 }
 
 /** What to tell a manager when something they pressed did not work. */
