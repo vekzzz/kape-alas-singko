@@ -12,6 +12,7 @@ const TABLES = [
   'order_items',
   'order_status_events',
   'orders',
+  'audit_log',
   'staff_sessions',
   'staff',
   'menu_item_option_groups',

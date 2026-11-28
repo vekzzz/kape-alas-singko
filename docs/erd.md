@@ -175,7 +175,7 @@ erDiagram
         bigint staff_id FK "who made the change"
         text entity "staff, menu_item, menu_group, option_group, option_value, shop, opening_hours, closure, order"
         text entity_id "id of the changed row, as text"
-        text action "create, update, archive, restore, move, reset_password, unpay"
+        text action "create, update, delete, archive, restore, move, reset_password, change_password, unpay"
         jsonb before "changed fields only. Null on create"
         jsonb after "changed fields only. Null on delete"
         timestamptz at

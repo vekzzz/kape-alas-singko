@@ -47,10 +47,13 @@ services:
       - key: VITE_API_URL
         sync: false
     routes:
-      # The bar's order board is a second page of the same site.
+      # The bar's order board is a second page of the same site, and the manager's admin a third.
       - type: rewrite
         source: /staff
         destination: /staff.html
+      - type: rewrite
+        source: /admin
+        destination: /admin.html
     headers:
       - path: /*
         name: X-Content-Type-Options
@@ -63,5 +66,11 @@ services:
         name: X-Robots-Tag
         value: noindex, nofollow
       - path: /staff.html
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      - path: /admin
+        name: X-Robots-Tag
+        value: noindex, nofollow
+      - path: /admin.html
         name: X-Robots-Tag
         value: noindex, nofollow

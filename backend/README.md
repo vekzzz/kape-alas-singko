@@ -34,8 +34,22 @@ Everything under `/api/v1/staff` except login needs `Authorization: Bearer <toke
 | POST | `/staff/orders/:publicId/payment` | `{ method: "cash" \| "gcash" }`. |
 | PATCH | `/staff/menu-items/:id` | `{ isSoldOut }`. |
 | PATCH | `/staff/shop` | `{ acceptingOrders }`: pause or resume online orders. |
+| POST | `/staff/me/password` | `{ currentPassword, newPassword }` (10+ characters). Any role. Signs out your other devices. |
 
-- **Accounts.** There is no sign-up. Create one with `npm run staff:create -- --name "Ana" --email ana@example.com --role manager`; it asks for the password (at least 10 characters) without echoing it. Passwords are stored as argon2id hashes. `barista` and `manager` can do the same things for now.
+### Admin (managers only)
+
+Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slice 1 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
+
+| Method | Path | What |
+| --- | --- | --- |
+| GET | `/admin/today` | Today's orders, open orders, takings, collected-but-unpaid, what is sold out. |
+| GET | `/admin/staff` | Every account. |
+| POST | `/admin/staff` | `{ name, email, role }`. Makes a random password and returns it once. |
+| PATCH | `/admin/staff/:id` | `{ name?, email?, role?, isActive?, updatedAt }`. A stale `updatedAt` is `409 EDIT_CONFLICT`; switching off ends their sessions; you can't switch off or demote yourself, and the last active manager stays (`409 LAST_MANAGER`). |
+| POST | `/admin/staff/:id/reset-password` | A new random password, returned once. Signs them out everywhere. |
+| GET | `/admin/audit?staffId=&entity=&from=&to=&cursor=` | Who changed what, newest first, 50 a page. Also records the board's sold-out and pause switches. |
+
+- **Accounts.** There is no sign-up. Create one with `npm run staff:create -- --name "Ana" --email ana@example.com --role manager`; it asks for the password (at least 10 characters) without echoing it. Passwords are stored as argon2id hashes. A `barista` uses the board; a `manager` also uses the admin (below).
 - **Sessions.** The token is 256 random bits; only its SHA-256 hash is stored, so a copy of the database cannot be used to sign in. A session lasts 12 hours and is pushed forward while it is used (at most once a minute, so the board's polling does not write every few seconds). Logging out ends it. A wrong password, an unknown email and a switched-off account all get the same answer in about the same time. Sign-in is limited to 10 attempts per 15 minutes per address.
 - **Status moves** are checked by the shared rules in `packages/contract/src/staff.ts`. The caller says what it thinks the status is (`from`) and the update only applies if that is still true, so two baristas, a stale board, or a barista and a customer cancelling at the same instant cannot step on each other: the loser gets `409 STATUS_CONFLICT` with the order as it now is in `details.order`. Every change is written to the order's history with the staff member's id. A skipped step or a move from `cancelled` is `400 INVALID_TRANSITION`.
 - **Polling.** `cursor` runs 5 seconds behind the server clock, so an order saved a moment before the poll is never missed; the board should replace orders by `publicId`, since a few come back twice.

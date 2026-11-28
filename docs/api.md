@@ -186,12 +186,11 @@ New error codes:
 {
   "date": "2026-11-28", "acceptingOrders": true,
   "orders": 42, "revenueCentavos": 812000, "unpaidCollected": 2, "open": 5,
-  "lowStock": [{ "itemId": "ensaymada", "name": "Ensaymada", "remaining": 2 }],
   "soldOut": [{ "itemId": "cold-brew", "name": "Cold brew" }]
 }
 ```
 
-Revenue counts `collected` orders that are paid, by business date. `open` is `received`, `preparing` and `ready`. `lowStock` is counted items with 3 or fewer left.
+Revenue counts `collected` orders that are paid, by business date. `open` is `received`, `preparing` and `ready`. `orders` leaves out cancelled orders. Slice 4 (stock) adds `lowStock`: counted items with 3 or fewer left.
 
 ### Staff
 

@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Database } from './db/client.js';
 import { HttpError, errorBody } from './http.js';
+import { createAdminRouter } from './routes/adminRouter.js';
 import { createOrdersRouter } from './routes/ordersRouter.js';
 import { createPublicRouter } from './routes/publicRouter.js';
 import { createStaffRouter } from './routes/staffRouter.js';
@@ -63,6 +64,8 @@ export function createApp({
     '/api/v1/staff',
     createStaffRouter({ db, now, loginAttempts, log: logLevel === 'silent' ? undefined : (message, error) => console.error(message, error) }),
   );
+
+  app.use('/api/v1/admin', createAdminRouter({ db, now }));
 
   app.use((_req, res) => {
     res.status(404).json(errorBody('NOT_FOUND', 'Nothing here.'));

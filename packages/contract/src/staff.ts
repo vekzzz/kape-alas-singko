@@ -68,6 +68,14 @@ export const staffLoginResponseSchema = z.object({
 });
 export type StaffLoginResponse = z.infer<typeof staffLoginResponseSchema>;
 
+export const MIN_PASSWORD_LENGTH = 10;
+
+export const staffPasswordChangeRequestSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password').max(200),
+  newPassword: z.string().min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters`).max(200),
+});
+export type StaffPasswordChangeRequest = z.infer<typeof staffPasswordChangeRequestSchema>;
+
 export const staffMeResponseSchema = z.object({ staff: staffMemberSchema, expiresAt: z.iso.datetime() });
 export type StaffMeResponse = z.infer<typeof staffMeResponseSchema>;
 

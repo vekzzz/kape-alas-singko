@@ -1,5 +1,7 @@
 import {
   ART_KINDS,
+  AUDIT_ACTIONS,
+  AUDIT_ENTITIES,
   CANCEL_REASONS,
   OPTION_KINDS,
   ORDER_STATUSES,
@@ -17,6 +19,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -155,6 +158,8 @@ export const staff = pgTable(
     role: text().notNull(),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: stamp('created_at'),
+    /** The edit version: the admin sends back the value it loaded, and a changed account is refused. */
+    updatedAt: stamp('updated_at'),
   },
   (t) => [
     check('staff_role_check', oneOf(t.role, STAFF_ROLES)),
@@ -326,3 +331,32 @@ export const shopClosures = pgTable('shop_closures', {
   closedOn: date('closed_on', { mode: 'string' }).primaryKey(),
   reason: text().notNull(),
 });
+
+// ---------------------------------------------------------------------------
+// Audit
+// ---------------------------------------------------------------------------
+
+/** Who changed what, written in the same transaction as the change. Never updated or deleted. */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: id(),
+    staffId: bigint('staff_id', { mode: 'number' })
+      .notNull()
+      .references(() => staff.id),
+    entity: text().notNull(),
+    entityId: text('entity_id').notNull(),
+    action: text().notNull(),
+    /** Only the fields that changed. Null on a create, and when the values must not be kept (a password reset). */
+    before: jsonb(),
+    after: jsonb(),
+    at: stamp('at'),
+  },
+  (t) => [
+    check('audit_log_entity_check', oneOf(t.entity, AUDIT_ENTITIES)),
+    check('audit_log_action_check', oneOf(t.action, AUDIT_ACTIONS)),
+    index('audit_log_at_idx').on(t.at),
+    index('audit_log_staff_idx').on(t.staffId, t.at),
+    index('audit_log_entity_idx').on(t.entity, t.entityId, t.at),
+  ],
+);

@@ -36,6 +36,7 @@ export type ArtKind = z.infer<typeof artKindSchema>;
 export const ERROR_CODES = [
   'VALIDATION',
   'UNAUTHENTICATED',
+  'FORBIDDEN',
   'NOT_FOUND',
   'RATE_LIMITED',
   'PRICE_CHANGED',
@@ -45,6 +46,9 @@ export const ERROR_CODES = [
   'CANNOT_CANCEL',
   'STATUS_CONFLICT',
   'INVALID_TRANSITION',
+  'EDIT_CONFLICT',
+  'LAST_MANAGER',
+  'EMAIL_TAKEN',
   'INTERNAL',
 ] as const;
 export const errorCodeSchema = z.enum(ERROR_CODES);

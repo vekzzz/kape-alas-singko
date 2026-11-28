@@ -89,6 +89,7 @@ src/
   hooks/useOrderTracking.ts Looks up each order on the way until it is finished, and sounds the ready alert
 
   staff/                    The bar's order board (staff.html)
+  admin/                    The manager's admin (admin.html at /admin): today, staff, changes
     main.tsx                Entry point for /staff
     StaffApp.tsx            Sign in, or the board
     Board.tsx               Header, columns, Done today, Start shift, messages

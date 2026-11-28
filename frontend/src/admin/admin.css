@@ -1,0 +1,455 @@
+/* The manager's admin. Plain and dense: tables, forms and numbers. It shares the board's colours so the two feel
+   like one tool, but it is made for a desk and a mouse, not for a tablet at arm's length. */
+
+@font-face {
+  font-family: 'General Sans';
+  src: url('/fonts/general-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'General Sans';
+  src: url('/fonts/general-sans-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'General Sans';
+  src: url('/fonts/general-sans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f5efe6;
+  --card: #fffdfa;
+  --ink: #26190f;
+  --muted: #65554a;
+  --line: #e0d5c6;
+  --focus: #1b5d8c;
+  --good: #17683f;
+  --good-bg: #d6efe0;
+  --warn: #a94b06;
+  --warn-bg: #fde8cc;
+  --bad: #b3261e;
+  --bad-bg: #fbe0dd;
+  --info: #1b5d8c;
+  --info-bg: #dcebf6;
+
+  --radius: 12px;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'General Sans', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+h1 {
+  font-size: 1.75rem;
+}
+h2 {
+  font-size: 1.125rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+a {
+  color: inherit;
+}
+
+.muted {
+  color: var(--muted);
+}
+.nowrap {
+  white-space: nowrap;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+.btn-primary {
+  background: var(--ink);
+  color: var(--card);
+}
+.btn-quiet {
+  border-color: var(--line);
+  background: var(--card);
+}
+.btn-danger {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.btn-danger-quiet {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--bad);
+}
+.btn-big {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.0625rem;
+}
+
+.link-btn {
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.admin-main > .btn {
+  justify-self: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Forms ---------- */
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-weight: 500;
+}
+.field input,
+.field select {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.field input:focus,
+.field select:focus {
+  border-color: var(--ink);
+}
+
+.form-grid {
+  display: grid;
+  gap: 12px;
+  max-width: 440px;
+}
+
+.form-error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-weight: 500;
+}
+
+.notice {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.notice-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.notice-ok {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filters .field {
+  min-width: 160px;
+}
+
+/* ---------- Sign in ---------- */
+
+.login {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+}
+.login-card {
+  display: grid;
+  width: min(100%, 420px);
+  gap: 16px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+.login-card h1 {
+  font-size: 2rem;
+}
+.login-card p {
+  color: var(--muted);
+}
+
+/* ---------- Layout ---------- */
+
+.admin-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 10px clamp(12px, 3vw, 32px);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+.admin-brand {
+  font-size: 1.125rem;
+}
+.admin-nav {
+  display: flex;
+  gap: 4px;
+}
+.admin-nav a {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.admin-nav a:hover {
+  background: var(--paper);
+}
+.admin-nav a[aria-current='page'] {
+  background: var(--ink);
+  color: var(--card);
+}
+.admin-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.admin-main {
+  display: grid;
+  gap: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px clamp(12px, 3vw, 32px) 80px;
+}
+.page-head {
+  display: grid;
+  gap: 4px;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.panel-key {
+  border-color: var(--info);
+  background: var(--info-bg);
+}
+
+/* ---------- Today ---------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.tile {
+  display: grid;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.tile-warn {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+.tile-label {
+  color: var(--muted);
+  font-weight: 500;
+}
+.tile-value {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.tile-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 700;
+}
+
+/* ---------- Staff ---------- */
+
+.people {
+  display: grid;
+  gap: 10px;
+}
+.person {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.person-off {
+  background: transparent;
+  color: var(--muted);
+}
+.person-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.person-tags {
+  display: flex;
+  gap: 6px;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--line);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tag-manager {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.tag-on {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.tag-off {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bad-bg);
+}
+
+.secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.secret code {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 1.25rem;
+  letter-spacing: 0.03em;
+  user-select: all;
+  word-break: break-all;
+}
+
+/* ---------- Tables ---------- */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.table th,
+.table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.table th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.table tr:last-child td {
+  border-bottom: 0;
+}

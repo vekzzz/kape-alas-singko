@@ -1,6 +1,7 @@
 import {
   staffLoginRequestSchema,
   staffMenuItemPatchSchema,
+  staffPasswordChangeRequestSchema,
   staffPaymentRequestSchema,
   staffShopPatchSchema,
   staffStatusRequestSchema,
@@ -12,6 +13,7 @@ import { eq } from 'drizzle-orm';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
+import { changeOwnPassword } from '../admin/staffAdmin.js';
 import { spendPasswordCheck, verifyPassword } from '../auth/passwords.js';
 import { requireStaff, staffOf } from '../auth/requireStaff.js';
 import { createSession, revokeSession } from '../auth/sessions.js';
@@ -107,6 +109,17 @@ export function createStaffRouter({ db, now, loginAttempts, log }: StaffRouterOp
     res.json({ ok: true });
   });
 
+  router.post('/me/password', loginLimit, async (req, res) => {
+    const { currentPassword, newPassword } = parseOrThrow(staffPasswordChangeRequestSchema, req.body);
+    const me = staffOf(res);
+    const [member] = await db.select({ passwordHash: staff.passwordHash }).from(staff).where(eq(staff.id, me.id)).limit(1);
+    if (!member || !(await verifyPassword(member.passwordHash, currentPassword))) {
+      throw new HttpError(400, 'VALIDATION', 'That is not your current password.', { fields: { currentPassword: 'That is not your current password' } });
+    }
+    await changeOwnPassword(db, me.id, me.sessionId, newPassword, now());
+    res.json({ ok: true });
+  });
+
   router.get('/orders', async (req, res) => {
     const query = parseOrThrow(ordersQuerySchema, req.query);
     const at = now();
@@ -128,12 +141,12 @@ export function createStaffRouter({ db, now, loginAttempts, log }: StaffRouterOp
 
   router.patch('/menu-items/:id', async (req, res) => {
     const { isSoldOut } = parseOrThrow(staffMenuItemPatchSchema, req.body);
-    res.json(await setItemSoldOut(db, String(req.params.id), isSoldOut));
+    res.json(await setItemSoldOut(db, staffOf(res).id, String(req.params.id), isSoldOut));
   });
 
   router.patch('/shop', async (req, res) => {
     const { acceptingOrders } = parseOrThrow(staffShopPatchSchema, req.body);
-    res.json(await setAcceptingOrders(db, acceptingOrders));
+    res.json(await setAcceptingOrders(db, staffOf(res).id, acceptingOrders));
   });
 
   return router;

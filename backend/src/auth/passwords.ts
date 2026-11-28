@@ -1,6 +1,6 @@
 import { hash, verify } from '@node-rs/argon2';
 
-export const MIN_PASSWORD_LENGTH = 10;
+export { MIN_PASSWORD_LENGTH } from '@kape/contract';
 
 /** Argon2id, with the library's default (OWASP-recommended) cost. The salt and settings live inside the hash. */
 export function hashPassword(password: string): Promise<string> {

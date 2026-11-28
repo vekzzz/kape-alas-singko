@@ -1,0 +1,27 @@
+import { staffEditConflictDetailsSchema, type AdminStaff } from '@kape/contract';
+import { ApiRequestError } from '../api/client';
+
+/** The account as it is now, when the server says someone else changed it first. */
+export function editConflictAccount(error: unknown): AdminStaff | null {
+  if (!(error instanceof ApiRequestError) || error.code !== 'EDIT_CONFLICT') return null;
+  const details = staffEditConflictDetailsSchema.safeParse(error.details);
+  return details.success ? details.data.current : null;
+}
+
+/** What to tell a manager when something they pressed did not work. */
+export function adminErrorMessage(error: unknown): string {
+  if (error instanceof ApiRequestError) {
+    if (error.status === 401) return 'Your session ended. Please sign in again.';
+    if (error.status === 403) return 'Only managers can do that.';
+    if (error.status === 429) return 'Too many tries. Wait a moment and try again.';
+    if (error.status >= 500) return 'Something went wrong on the server. Try again in a moment.';
+    const field = error.fields ? Object.values(error.fields)[0] : undefined;
+    return field ?? error.message;
+  }
+  return "Couldn't reach the server. Check the connection and try again.";
+}
+
+/** True when the server refused because this person is not a manager. */
+export function isForbidden(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.status === 403;
+}

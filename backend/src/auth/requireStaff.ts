@@ -11,6 +11,12 @@ export function staffOf(res: Response): StaffContext {
   return res.locals.staff as StaffContext;
 }
 
+/** Lets a manager through. Put it after `requireStaff`; a barista gets 403, not 401, because they are signed in. */
+export const requireManager: RequestHandler = (_req, res, next) => {
+  if (staffOf(res).role !== 'manager') throw new HttpError(403, 'FORBIDDEN', 'Only managers can do that.');
+  next();
+};
+
 function bearerToken(header: string | undefined): string | null {
   const match = /^Bearer\s+(\S+)$/i.exec(header ?? '');
   return match?.[1] ?? null;

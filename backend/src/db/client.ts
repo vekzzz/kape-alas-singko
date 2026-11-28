@@ -1,4 +1,5 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
+import { drizzle, type NodePgQueryResultHKT } from 'drizzle-orm/node-postgres';
+import type { PgDatabase } from 'drizzle-orm/pg-core';
 import pg from 'pg';
 import * as schema from './schema.js';
 
@@ -33,5 +34,8 @@ export function createDatabase(connectionString: string, { ssl = false, onPoolEr
   const db = drizzle(pool, { schema });
   return { db, pool };
 }
+
+/** The database, or a transaction on it: code that takes this runs on either, so it can join a caller's transaction. */
+export type Executor = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 
 export { schema };

@@ -12,7 +12,9 @@ function loginMessage(error: unknown): string {
   return "Couldn't reach the server. Check the connection and try again.";
 }
 
-export function LoginScreen() {
+type LoginScreenProps = { title?: string; blurb?: string };
+
+export function LoginScreen({ title = 'Kapé board', blurb = "Sign in to see today's orders." }: LoginScreenProps) {
   const signIn = useSessionStore((state) => state.signIn);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,8 +32,8 @@ export function LoginScreen() {
   return (
     <main className="login">
       <form className="login-card" onSubmit={submit} aria-busy={login.isPending}>
-        <h1>Kapé board</h1>
-        <p>Sign in to see today's orders.</p>
+        <h1>{title}</h1>
+        <p>{blurb}</p>
 
         <label className="field">
           <span>Email</span>

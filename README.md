@@ -28,7 +28,7 @@ The API is being built in slices (see [docs/api.md](docs/api.md)); customer orde
 
 ## How they connect
 
-The frontend reads the menu, hours and pickup times from `VITE_API_URL`, places orders with `POST /api/v1/orders` and checks on each one by its `publicId` every 15 seconds. The bar runs on the staff board at `/staff` (sign in, a live queue with a new-order chime, status and payment buttons, sold-out and pause controls). Create a staff account first with `npm run staff:create -- --name "Ana" --email ana@example.com`. The endpoints are in [backend/README.md](backend/README.md) and the plan they came from is in [docs/api.md](docs/api.md).
+The frontend reads the menu, hours and pickup times from `VITE_API_URL`, places orders with `POST /api/v1/orders` and checks on each one by its `publicId` every 15 seconds. The bar runs on the staff board at `/staff` (sign in, a live queue with a new-order chime, status and payment buttons, sold-out and pause controls). Create a staff account first with `npm run staff:create -- --name "Ana" --email ana@example.com`. Managers also get `/admin` (today's numbers, staff accounts, and a log of changes); make the first one with `npm run staff:create -- --name "Ana" --email ana@example.com --role manager`. The endpoints are in [backend/README.md](backend/README.md) and the plan they came from is in [docs/api.md](docs/api.md).
 
 ## Deploying
 

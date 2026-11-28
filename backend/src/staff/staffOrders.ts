@@ -1,6 +1,7 @@
 import { statusMove, type StaffOrder, type StaffStatusRequest } from '@kape/contract';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { PaymentMethod } from '@kape/contract';
+import { writeAudit } from '../audit/writeAudit.js';
 import type { Database } from '../db/client.js';
 import { menuItems, orderStatusEvents, orders, shopSettings } from '../db/schema.js';
 import { HttpError } from '../http.js';
@@ -50,15 +51,25 @@ export async function recordPayment(db: Database, publicId: string, method: Paym
 }
 
 /** Marks an item sold out (or back on). Customers see it within a minute; checkout refuses it straight away. */
-export async function setItemSoldOut(db: Database, itemId: string, isSoldOut: boolean): Promise<{ id: string; isSoldOut: boolean }> {
-  const [row] = await db.update(menuItems).set({ isSoldOut, updatedAt: sql`now()` }).where(eq(menuItems.id, itemId)).returning({ id: menuItems.id, isSoldOut: menuItems.isSoldOut });
-  if (!row) throw new HttpError(404, 'NOT_FOUND', 'We could not find that menu item.');
-  return row;
+export async function setItemSoldOut(db: Database, staffId: number, itemId: string, isSoldOut: boolean): Promise<{ id: string; isSoldOut: boolean }> {
+  return db.transaction(async (tx) => {
+    const [before] = await tx.select({ isSoldOut: menuItems.isSoldOut }).from(menuItems).where(eq(menuItems.id, itemId)).for('update');
+    if (!before) throw new HttpError(404, 'NOT_FOUND', 'We could not find that menu item.');
+    if (before.isSoldOut === isSoldOut) return { id: itemId, isSoldOut };
+    await tx.update(menuItems).set({ isSoldOut, updatedAt: sql`now()` }).where(eq(menuItems.id, itemId));
+    await writeAudit(tx, { staffId, entity: 'menu_item', entityId: itemId, action: 'update', before: { isSoldOut: before.isSoldOut }, after: { isSoldOut } });
+    return { id: itemId, isSoldOut };
+  });
 }
 
 /** Pauses or resumes online orders. While paused there are no pickup times and checkout refuses. */
-export async function setAcceptingOrders(db: Database, acceptingOrders: boolean): Promise<{ acceptingOrders: boolean }> {
-  const [row] = await db.update(shopSettings).set({ acceptingOrders, updatedAt: sql`now()` }).where(eq(shopSettings.id, 1)).returning({ acceptingOrders: shopSettings.acceptingOrders });
-  if (!row) throw new Error('shop_settings is empty. Run "npm run db:seed".');
-  return row;
+export async function setAcceptingOrders(db: Database, staffId: number, acceptingOrders: boolean): Promise<{ acceptingOrders: boolean }> {
+  return db.transaction(async (tx) => {
+    const [before] = await tx.select({ acceptingOrders: shopSettings.acceptingOrders }).from(shopSettings).where(eq(shopSettings.id, 1)).for('update');
+    if (!before) throw new Error('shop_settings is empty. Run "npm run db:seed".');
+    if (before.acceptingOrders === acceptingOrders) return { acceptingOrders };
+    await tx.update(shopSettings).set({ acceptingOrders, updatedAt: sql`now()` }).where(eq(shopSettings.id, 1));
+    await writeAudit(tx, { staffId, entity: 'shop', entityId: 1, action: 'update', before: { acceptingOrders: before.acceptingOrders }, after: { acceptingOrders } });
+    return { acceptingOrders };
+  });
 }
