@@ -29,6 +29,13 @@
       "when": 1795855284856,
       "tag": "0003_stock_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796087714552,
+      "tag": "0004_shop_closed_reason",
+      "breakpoints": true
     }
   ]
 }

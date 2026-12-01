@@ -8,7 +8,7 @@ export const ORDER_STATUSES = ['received', 'preparing', 'ready', 'collected', 'c
 export const orderStatusSchema = z.enum(ORDER_STATUSES);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
-export const CANCEL_REASONS = ['sold_out', 'customer_request', 'no_show', 'other'] as const;
+export const CANCEL_REASONS = ['sold_out', 'customer_request', 'no_show', 'shop_closed', 'other'] as const;
 export const cancelReasonSchema = z.enum(CANCEL_REASONS);
 export type CancelReason = z.infer<typeof cancelReasonSchema>;
 

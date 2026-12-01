@@ -48,7 +48,7 @@ export function createApp({
   app.use(
     cors({
       origin: frontendOrigins.length > 0 ? frontendOrigins : false,
-      methods: ['GET', 'POST', 'PATCH'],
+      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
     }),
   );
   app.use(express.json({ limit: '100kb' }));

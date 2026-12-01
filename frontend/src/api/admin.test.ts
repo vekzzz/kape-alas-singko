@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auditPath, changeMyPassword, createAdminStaff, createMenuGroup, fetchAudit, fetchToday, moveMenuGroup, resetAdminStaffPassword, updateAdminStaff, updateMenuGroup, updateOptionValue } from './admin';
+import { auditPath, changeMyPassword, clearOrderPayment, fetchAdminOrders, fetchCustomer, withQuery, createAdminStaff, createMenuGroup, fetchAudit, fetchToday, moveMenuGroup, resetAdminStaffPassword, updateAdminStaff, updateMenuGroup, updateOptionValue } from './admin';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -79,6 +79,31 @@ describe('admin api', () => {
     const fetchMock = stub(json({ id: 6, code: 'oat', label: 'Oat milk', priceDeltaCentavos: 4500, updatedAt: '2026-11-28T01:00:00.000Z' }));
     await expect(updateOptionValue('tok', 6, { priceDeltaCentavos: 4500, updatedAt: '2026-11-28T01:00:00.000Z' })).resolves.toMatchObject({ priceDeltaCentavos: 4500 });
     expect(lastCall(fetchMock)[0]).toMatch(/\/api\/v1\/admin\/option-values\/6$/);
+  });
+
+  it('builds addresses with only the filters that are set', () => {
+    expect(withQuery('/x', {})).toBe('/x');
+    expect(withQuery('/x', { a: '1', b: '', c: undefined, d: 'two words' })).toBe('/x?a=1&d=two+words');
+  });
+
+  it('asks for orders with filters and a cursor', async () => {
+    const fetchMock = stub(json({ orders: [], nextCursor: null }));
+    await fetchAdminOrders('tok', { from: '2026-11-01', status: 'collected', q: 'Maria S', cursor: 'abc' });
+    expect(lastCall(fetchMock)[0]).toMatch(/\/api\/v1\/admin\/orders\?from=2026-11-01&status=collected&q=Maria\+S&cursor=abc$/);
+  });
+
+  it('looks up a phone number', async () => {
+    const fetchMock = stub(json({ phone: '09171234567', orders: [], count: 0, totalCentavos: 0 }));
+    await expect(fetchCustomer('tok', '0917 123 4567')).resolves.toMatchObject({ count: 0 });
+    expect(lastCall(fetchMock)[0]).toContain('/api/v1/admin/customers?phone=0917+123+4567');
+  });
+
+  it('clears a payment with DELETE', async () => {
+    const order = { publicId: 'k'.repeat(22), number: 'A5-K7P', status: 'collected', cancelReason: null, orderType: 'take-out', name: 'Maria', pickupAt: '2026-11-28T01:15:00.000Z', placedAt: '2026-11-28T00:50:00.000Z', totalCentavos: 17000, paid: false, lines: [], events: [], businessDate: '2026-11-28', phone: null, paymentMethod: null, paidAt: null, updatedAt: '2026-11-28T01:00:00.000Z' };
+    const fetchMock = stub(json(order));
+    await expect(clearOrderPayment('tok', order.publicId)).resolves.toMatchObject({ paymentMethod: null });
+    expect(lastCall(fetchMock)[1].method).toBe('DELETE');
+    expect(lastCall(fetchMock)[0]).toMatch(/\/orders\/k+\/payment$/);
   });
 
   it('changes my own password', async () => {

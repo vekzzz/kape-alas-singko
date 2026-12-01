@@ -1,10 +1,13 @@
 import {
+  adminCustomerResponseSchema,
   adminMenuGroupSchema,
   adminMenuGroupsResponseSchema,
   adminMenuItemSchema,
   adminMenuItemsResponseSchema,
   adminMenuResponseSchema,
   adminOptionValueSchema,
+  adminOrderSchema,
+  adminOrdersResponseSchema,
   adminResetPasswordResponseSchema,
   adminStaffCreateResponseSchema,
   adminStaffListResponseSchema,
@@ -12,6 +15,7 @@ import {
   adminTodayResponseSchema,
   auditResponseSchema,
   type AdminMenuGroupCreateRequest,
+  type AdminOrdersQuery,
   type AdminMenuGroupPatchRequest,
   type AdminMenuItemCreateRequest,
   type AdminMenuItemPatchRequest,
@@ -21,7 +25,7 @@ import {
   type AdminStaffPatchRequest,
   type AuditQuery,
 } from '@kape/contract';
-import { apiGet, apiPatch, apiPost } from './client';
+import { apiDelete, apiGet, apiPatch, apiPost } from './client';
 
 const asIs = { parse: (data: unknown) => data };
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -82,13 +86,32 @@ export function updateOptionValue(token: string, id: number, request: AdminOptio
 }
 
 /** Only the filters that are set go into the address. */
-export function auditPath(query: AuditQuery): string {
+export function withQuery(path: string, query: object): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
   const text = params.toString();
-  return `${ADMIN}/audit${text ? `?${text}` : ''}`;
+  return `${path}${text ? `?${text}` : ''}`;
+}
+
+export const auditPath = (query: AuditQuery) => withQuery(`${ADMIN}/audit`, query);
+
+export function fetchAdminOrders(token: string, query: AdminOrdersQuery, signal?: AbortSignal) {
+  return apiGet(withQuery(`${ADMIN}/orders`, query), adminOrdersResponseSchema, signal, auth(token));
+}
+
+export function fetchAdminOrder(token: string, publicId: string, signal?: AbortSignal) {
+  return apiGet(`${ADMIN}/orders/${encodeURIComponent(publicId)}`, adminOrderSchema, signal, auth(token));
+}
+
+/** Clears a payment that was marked by mistake. */
+export function clearOrderPayment(token: string, publicId: string) {
+  return apiDelete(`${ADMIN}/orders/${encodeURIComponent(publicId)}/payment`, adminOrderSchema, auth(token));
+}
+
+export function fetchCustomer(token: string, phone: string, signal?: AbortSignal) {
+  return apiGet(withQuery(`${ADMIN}/customers`, { phone }), adminCustomerResponseSchema, signal, auth(token));
 }
 
 export function fetchAudit(token: string, query: AuditQuery, signal?: AbortSignal) {

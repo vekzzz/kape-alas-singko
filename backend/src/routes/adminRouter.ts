@@ -1,11 +1,13 @@
 import {
   adminGroupMoveRequestSchema,
+  adminCustomerQuerySchema,
   adminMenuGroupCreateRequestSchema,
   adminMenuGroupPatchRequestSchema,
   adminMenuItemCreateRequestSchema,
   adminMenuItemPatchRequestSchema,
   adminMoveRequestSchema,
   adminOptionValuePatchRequestSchema,
+  adminOrdersQuerySchema,
   adminStaffCreateRequestSchema,
   adminStaffPatchRequestSchema,
   auditQuerySchema,
@@ -20,6 +22,8 @@ import { listAudit } from '../admin/auditView.js';
 import { createMenuGroup, moveMenuGroup, updateMenuGroup } from '../admin/groupsAdmin.js';
 import { createMenuItem, loadAdminMenu, moveMenuItem, updateMenuItem } from '../admin/menuAdmin.js';
 import { updateOptionValue } from '../admin/optionsAdmin.js';
+import { clearPayment, listAdminOrders, loadAdminOrder, loadCustomerOrders } from '../admin/ordersAdmin.js';
+import { PUBLIC_ID_PATTERN } from '../orders/orderNumber.js';
 import { ITEM_ID_PATTERN } from '../admin/slug.js';
 import { createStaffAccount, listStaff, resetStaffPassword, updateStaffAccount } from '../admin/staffAdmin.js';
 import { loadToday } from '../admin/today.js';
@@ -42,6 +46,11 @@ function itemIdFrom(value: string | string[] | undefined): string {
 
 function groupIdFrom(value: string | string[] | undefined): string {
   if (typeof value !== 'string' || !ITEM_ID_PATTERN.test(value)) throw new HttpError(404, 'NOT_FOUND', 'We could not find that menu group.');
+  return value;
+}
+
+function publicIdFrom(value: string | string[] | undefined): string {
+  if (typeof value !== 'string' || !PUBLIC_ID_PATTERN.test(value)) throw new HttpError(404, 'NOT_FOUND', 'We could not find that order.');
   return value;
 }
 
@@ -119,6 +128,22 @@ export function createAdminRouter({ db, now }: AdminRouterOptions) {
   router.patch('/option-values/:id', async (req, res) => {
     const request = parseOrThrow(adminOptionValuePatchRequestSchema, req.body);
     res.json(await updateOptionValue(db, staffOf(res).id, idFrom(req.params.id), request, now()));
+  });
+
+  router.get('/orders', async (req, res) => {
+    res.json(await listAdminOrders(db, parseOrThrow(adminOrdersQuerySchema, req.query), now()));
+  });
+
+  router.get('/orders/:publicId', async (req, res) => {
+    res.json(await loadAdminOrder(db, publicIdFrom(req.params.publicId)));
+  });
+
+  router.delete('/orders/:publicId/payment', async (req, res) => {
+    res.json(await clearPayment(db, staffOf(res).id, publicIdFrom(req.params.publicId)));
+  });
+
+  router.get('/customers', async (req, res) => {
+    res.json(await loadCustomerOrders(db, parseOrThrow(adminCustomerQuerySchema, req.query)));
   });
 
   router.get('/audit', async (req, res) => {

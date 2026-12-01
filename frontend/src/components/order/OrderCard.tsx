@@ -126,6 +126,8 @@ function cancelledMessage(order: OrderResponse): string {
       return `Sorry, ${order.name}, we ran out of something in your order. Ask us at the counter and we'll sort something out.`;
     case 'no_show':
       return `We held your order, ${order.name}, but it wasn't picked up in time, so we cancelled it.`;
+    case 'shop_closed':
+      return `Sorry, ${order.name}, the shop is closed then. We cancelled your order. Please order again for another time.`;
     default:
       return `Sorry, ${order.name}, we had to cancel this order. Please ask us at the counter.`;
   }

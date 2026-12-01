@@ -4,6 +4,7 @@ import { pageFromHash } from './useHashRoute';
 describe('pageFromHash', () => {
   it('reads each page', () => {
     expect(pageFromHash('#/today')).toBe('today');
+    expect(pageFromHash('#/orders')).toBe('orders');
     expect(pageFromHash('#/menu')).toBe('menu');
     expect(pageFromHash('#/groups')).toBe('groups');
     expect(pageFromHash('#/staff')).toBe('staff');

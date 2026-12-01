@@ -15,6 +15,7 @@ const REASON_LABELS: Record<CancelReason, string> = {
   sold_out: 'We ran out',
   customer_request: 'Customer asked',
   no_show: 'No-show',
+  shop_closed: 'Shop closed',
   other: 'Other',
 };
 

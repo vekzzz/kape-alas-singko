@@ -255,7 +255,7 @@ Edits reach customers within about a minute (the menu is refetched every 60 s) a
 - `q` matches the order number, the name (case-insensitive, contains) or the phone (normalized to `09…` first).
 - Newest first by `placed_at`. Reply `{ orders: [...], nextCursor }`, each order in the staff order shape.
 
-`GET /admin/orders/:publicId` is one order with its full history, each event carrying the staff member's name.
+Paging is by order id (newest first), not by `placed_at`. `GET /admin/orders/:publicId` is one order with its full history, each event carrying the staff member's name.
 
 `GET /admin/customers?phone=09171234567` is every order with that phone, newest first, with `{ orders, count, totalCentavos }` (`collected` and paid only in the total). Phones are cleared 30 days after an order ends, so the lookup only reaches that far; older orders keep the name but no phone.
 
@@ -350,7 +350,7 @@ Branch `feature/admin`, cut from `feature/deploy`. The migration only adds colum
 2. **Menu items.** Create, edit, archive, restore, reorder, the look picker, `EDIT_CONFLICT`.
 3. **Menu groups and option prices.** Menu groups (add, rename, morning and afternoon order, archive rule) and the price and label of the existing option choices. (Done.) Creating, archiving and reordering option groups and choices is moved to a later slice, 3b, after the customer app is made to draw any option.
 4. **Stock.** `stock_quantity`, the order-time decrement and cancel restore, `NOT_ENOUGH_STOCK`, the board's count control, "Only N left" on the menu. (Done.)
-5. **Orders and customers.** History with filters, search and cursor, order detail, customer lookup by phone, undo payment, `shop_closed`.
+5. **Orders and customers.** History with filters, search and cursor, order detail, customer lookup by phone, undo payment, `shop_closed`. (Done.)
 6. **Reports.** Sales report, the two CSV exports.
 7. **Hours and closures.** Weekly hours and closures with `ORDERS_AFFECTED`.
 

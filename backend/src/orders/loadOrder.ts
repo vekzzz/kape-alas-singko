@@ -8,10 +8,10 @@ type LineRow = typeof orderItems.$inferSelect;
 type EventRow = typeof orderStatusEvents.$inferSelect;
 
 /** An order row with everything that hangs off it, ready to be shaped for a customer or for staff. */
-type Hydrated = { row: OrderRow; lines: LineRow[]; labelsByLine: Map<number, string[]>; events: EventRow[] };
+export type Hydrated = { row: OrderRow; lines: LineRow[]; labelsByLine: Map<number, string[]>; events: EventRow[] };
 
 /** Loads the lines, option labels and history for many orders in four queries, however many orders there are. */
-async function hydrate(db: Database, rows: OrderRow[]): Promise<Hydrated[]> {
+export async function hydrate(db: Database, rows: OrderRow[]): Promise<Hydrated[]> {
   if (rows.length === 0) return [];
   const orderIds = rows.map((row) => row.id);
 
@@ -65,7 +65,7 @@ function customerShape({ row, lines, labelsByLine, events }: Hydrated) {
 // Parsing with the contract's schemas means the API can never send a shape the frontend would reject.
 const toCustomerOrder = (hydrated: Hydrated): OrderResponse => orderResponseSchema.parse(customerShape(hydrated));
 
-const toStaffOrder = (hydrated: Hydrated): StaffOrder =>
+export const toStaffOrder = (hydrated: Hydrated): StaffOrder =>
   staffOrderSchema.parse({
     ...customerShape(hydrated),
     businessDate: hydrated.row.businessDate,
