@@ -51,6 +51,7 @@ export const ERROR_CODES = [
   'LAST_MANAGER',
   'EMAIL_TAKEN',
   'IN_USE',
+  'ORDERS_AFFECTED',
   'INTERNAL',
 ] as const;
 export const errorCodeSchema = z.enum(ERROR_CODES);

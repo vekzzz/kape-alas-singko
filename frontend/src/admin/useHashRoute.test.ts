@@ -6,6 +6,7 @@ describe('pageFromHash', () => {
     expect(pageFromHash('#/today')).toBe('today');
     expect(pageFromHash('#/orders')).toBe('orders');
     expect(pageFromHash('#/reports')).toBe('reports');
+    expect(pageFromHash('#/shop')).toBe('shop');
     expect(pageFromHash('#/menu')).toBe('menu');
     expect(pageFromHash('#/groups')).toBe('groups');
     expect(pageFromHash('#/staff')).toBe('staff');

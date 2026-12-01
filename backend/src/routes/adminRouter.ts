@@ -1,6 +1,8 @@
 import {
   adminGroupMoveRequestSchema,
+  adminClosureRequestSchema,
   adminCustomerQuerySchema,
+  adminHoursRequestSchema,
   adminMenuGroupCreateRequestSchema,
   adminMenuGroupPatchRequestSchema,
   adminMenuItemCreateRequestSchema,
@@ -21,6 +23,7 @@ import {
 } from '@kape/contract';
 import { Router } from 'express';
 import { listAudit } from '../admin/auditView.js';
+import { addClosure, loadAdminShop, removeClosure, updateOpeningHours } from '../admin/shopAdmin.js';
 import { createMenuGroup, moveMenuGroup, updateMenuGroup } from '../admin/groupsAdmin.js';
 import { createMenuItem, loadAdminMenu, moveMenuItem, updateMenuItem } from '../admin/menuAdmin.js';
 import { updateOptionValue } from '../admin/optionsAdmin.js';
@@ -157,6 +160,26 @@ export function createAdminRouter({ db, now }: AdminRouterOptions) {
     const { from, to, kind } = parseOrThrow(salesCsvQuerySchema, req.query);
     const { filename, body } = await salesCsv(db, { from, to }, kind);
     res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` }).send(body);
+  });
+
+  router.get('/shop', async (_req, res) => {
+    res.json(await loadAdminShop(db, now()));
+  });
+
+  router.put('/opening-hours', async (req, res) => {
+    const request = parseOrThrow(adminHoursRequestSchema, req.body);
+    res.json(await updateOpeningHours(db, staffOf(res).id, request, now()));
+  });
+
+  router.post('/closures', async (req, res) => {
+    const request = parseOrThrow(adminClosureRequestSchema, req.body);
+    res.status(201).json(await addClosure(db, staffOf(res).id, request, now()));
+  });
+
+  router.delete('/closures/:date', async (req, res) => {
+    const date = req.params.date;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new HttpError(404, 'NOT_FOUND', 'The shop is not closed on that day.');
+    res.json(await removeClosure(db, staffOf(res).id, date, now()));
   });
 
   router.get('/audit', async (req, res) => {

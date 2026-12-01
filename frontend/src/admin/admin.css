@@ -817,3 +817,21 @@ legend {
   border-radius: 999px;
   background: var(--ink);
 }
+
+/* ---------- Hours ---------- */
+
+.hours-table input[type='time'] {
+  min-height: 38px;
+  padding: 0 8px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.hours-table input[type='time']:disabled {
+  background: transparent;
+  color: var(--muted);
+}
+.row-off th {
+  color: var(--muted);
+}

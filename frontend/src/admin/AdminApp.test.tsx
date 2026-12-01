@@ -29,7 +29,7 @@ describe('AdminGate', () => {
 
   it('gives a manager the sections and the way out', () => {
     const html = render(true, 'manager');
-    for (const section of ['Today', 'Orders', 'Reports', 'Menu', 'Groups &amp; prices', 'Staff', 'Changes']) expect(html).toContain(`>${section}</a>`);
+    for (const section of ['Today', 'Orders', 'Reports', 'Menu', 'Groups &amp; prices', 'Hours', 'Staff', 'Changes']) expect(html).toContain(`>${section}</a>`);
     expect(html).toContain('href="#/staff"');
     expect(html).toContain('Sign out');
     expect(html).toContain('Change password');

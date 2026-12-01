@@ -296,15 +296,15 @@ Managers change order status with the board's `POST /staff/orders/:publicId/stat
 
 ### Shop hours and closures
 
-`GET /admin/shop` is the shop settings (slot length, lead time and order prefix read-only), the week of opening hours, every closure from today on, and `updatedAt`.
+`GET /admin/shop` is the shop settings (name, address, time zone, order prefix, slot length and lead time shown read-only), `acceptingOrders`, the week of opening hours (Sunday 0 to Saturday 6), every closure from today on, and `updatedAt`.
 
 | Endpoint | What |
 | --- | --- |
-| `PUT /admin/opening-hours` `{ hours: [7 × { weekday, opensAt, closesAt, isClosed }], updatedAt, confirm? }` | Replaces the week. Applies from now on; placed orders keep their pickup time. Without `confirm`, booked orders that would fall outside the new hours give `ORDERS_AFFECTED`. |
-| `POST /admin/closures` `{ date, reason, confirm? }` | Today or later only. Orders booked that day give `ORDERS_AFFECTED` unless `confirm`. |
-| `DELETE /admin/closures/:date` | Today or later only. |
+| `PUT /admin/opening-hours` `{ hours: [7 × { weekday, opensAt, closesAt, isClosed }], updatedAt, confirm? }` | Replaces the week; each weekday once, closing after opening (also for a closed day, whose times are kept). Versioned by the shop settings row, so a barista pausing orders also makes an open form stale (`EDIT_CONFLICT`, with the current shop in `details.current`). A week identical to the current one changes nothing and logs nothing. Audited as `update` on `week`, only the days that changed. |
+| `POST /admin/closures` `{ date, reason, confirm? }` | Today or later only (`400`, `fields.date`). A date already closed is `409 IN_USE`. Reason 1 to 60 characters. Audited as `create`. |
+| `DELETE /admin/closures/:date` | Today or later only; `404` when there is no such closure. Audited as `delete`. |
 
-Affected orders are never cancelled automatically: the warning lists them with links, and the manager cancels each one with `shop_closed` or keeps it.
+Hours apply from now on. **Booked orders are never cancelled for the manager.** Before saving, orders that are still to make or hand over (`received`, `preparing`, `ready`) with a pickup time from now on are checked against the new rules: an order is outside them when its day is closed (weekday or closure date), or its slot starts before opening or after one slot before closing (the same rule customers' pickup times follow). If any are, the answer is `409 ORDERS_AFFECTED` with `details.orders: [{ publicId, number, name, pickupAt, status }]` and nothing is saved. Send the same request again with `"confirm": true` to save anyway. For a closure only orders on that day count. The manager cancels each order they cannot serve from the Orders page, with the reason `shop_closed`.
 
 ### Audit
 
@@ -362,10 +362,10 @@ Branch `feature/admin`, cut from `feature/deploy`. The migration only adds colum
 4. **Stock.** `stock_quantity`, the order-time decrement and cancel restore, `NOT_ENOUGH_STOCK`, the board's count control, "Only N left" on the menu. (Done.)
 5. **Orders and customers.** History with filters, search and cursor, order detail, customer lookup by phone, undo payment, `shop_closed`. (Done.)
 6. **Reports.** Sales report, the two CSV exports. (Done.)
-7. **Hours and closures.** Weekly hours and closures with `ORDERS_AFFECTED`.
+7. **Hours and closures.** Weekly hours and closures with `ORDERS_AFFECTED`. (Done.)
 
 The first manager in production comes from `npm run staff:create -- --role manager`.
 
 ## Out of scope
 
-Customer accounts, profiles and loyalty, push notifications to closed pages, SSE or WebSockets, per-slot capacity limits, online payment and refunds, editing order lines after placing, ingredient stock (milk, beans), automatic daily stock reset, photo uploads, drag-and-drop reordering, forced password change on first sign-in, editing slot length, lead time or order prefix in the admin, OpenAPI docs.
+Customer accounts, profiles and loyalty, push notifications to closed pages, SSE or WebSockets, per-slot capacity limits, online payment and refunds, editing order lines after placing, ingredient stock (milk, beans), automatic daily stock reset, photo uploads, drag-and-drop reordering, forced password change on first sign-in, creating, archiving or reordering option groups and choices (waits for a customer app that draws any option, slice 3b), editing slot length, lead time or order prefix in the admin, OpenAPI docs.

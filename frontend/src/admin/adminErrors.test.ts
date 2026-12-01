@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiRequestError } from '../api/client';
-import { adminErrorMessage, editConflictAccount, groupEditConflict, isForbidden, itemsInTheWay, valueEditConflict } from './adminErrors';
+import { adminErrorMessage, editConflictAccount, groupEditConflict, isForbidden, itemsInTheWay, ordersAffected, valueEditConflict } from './adminErrors';
 
 const account = { id: 2, name: 'Ana', email: 'ana@example.com', role: 'barista', isActive: true, createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-28T01:00:00.000Z' };
 
@@ -68,5 +68,18 @@ describe('isForbidden', () => {
     expect(isForbidden(new ApiRequestError('x', 403, 'FORBIDDEN'))).toBe(true);
     expect(isForbidden(new ApiRequestError('x', 401))).toBe(false);
     expect(isForbidden(new Error('x'))).toBe(false);
+  });
+});
+
+describe('ordersAffected', () => {
+  it('returns the booked orders in the way', () => {
+    const orders = [{ publicId: 'k'.repeat(22), number: 'A5-K7P', name: 'Maria', pickupAt: '2026-12-05T10:30:00.000Z', status: 'received' }];
+    expect(ordersAffected(new ApiRequestError('x', 409, 'ORDERS_AFFECTED', { details: { orders } }))).toEqual(orders);
+  });
+
+  it('ignores other errors and malformed details', () => {
+    expect(ordersAffected(new ApiRequestError('x', 409, 'IN_USE'))).toBeNull();
+    expect(ordersAffected(new ApiRequestError('x', 409, 'ORDERS_AFFECTED', { details: 3 }))).toBeNull();
+    expect(ordersAffected(new Error('x'))).toBeNull();
   });
 });

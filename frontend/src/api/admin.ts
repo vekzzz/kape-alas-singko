@@ -1,5 +1,6 @@
 import {
   adminCustomerResponseSchema,
+  adminShopResponseSchema,
   adminMenuGroupSchema,
   adminMenuGroupsResponseSchema,
   adminMenuItemSchema,
@@ -16,6 +17,8 @@ import {
   auditResponseSchema,
   salesReportSchema,
   type AdminMenuGroupCreateRequest,
+  type AdminClosureRequest,
+  type AdminHoursRequest,
   type AdminOrdersQuery,
   type AdminMenuGroupPatchRequest,
   type AdminMenuItemCreateRequest,
@@ -28,7 +31,7 @@ import {
   type SalesCsvQuery,
   type SalesReportQuery,
 } from '@kape/contract';
-import { apiDelete, apiGet, apiPatch, apiPost, apiText } from './client';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut, apiText } from './client';
 
 const asIs = { parse: (data: unknown) => data };
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -120,6 +123,23 @@ export function fetchSalesReport(token: string, query: SalesReportQuery, signal?
 /** The CSV as text, for the page to hand to the browser as a download (the token is a header, so a plain link cannot do it). */
 export function fetchSalesCsv(token: string, query: SalesCsvQuery, signal?: AbortSignal) {
   return apiText(withQuery(`${ADMIN}/reports/sales.csv`, query), auth(token), signal);
+}
+
+export function fetchAdminShop(token: string, signal?: AbortSignal) {
+  return apiGet(`${ADMIN}/shop`, adminShopResponseSchema, signal, auth(token));
+}
+
+/** Replaces the week. If booked orders would fall outside the new hours the answer is ORDERS_AFFECTED, until `confirm` is true. */
+export function saveOpeningHours(token: string, request: AdminHoursRequest) {
+  return apiPut(`${ADMIN}/opening-hours`, adminShopResponseSchema, request, auth(token));
+}
+
+export function addClosure(token: string, request: AdminClosureRequest) {
+  return apiPost(`${ADMIN}/closures`, adminShopResponseSchema, request, auth(token));
+}
+
+export function removeClosure(token: string, date: string) {
+  return apiDelete(`${ADMIN}/closures/${encodeURIComponent(date)}`, adminShopResponseSchema, auth(token));
 }
 
 export function fetchCustomer(token: string, phone: string, signal?: AbortSignal) {

@@ -39,7 +39,7 @@ Everything under `/api/v1/staff` except login needs `Authorization: Bearer <toke
 
 ### Admin (managers only)
 
-Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slices 1 to 6 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
+Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. All seven slices of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
 
 | Method | Path | What |
 | --- | --- | --- |
@@ -57,6 +57,9 @@ Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FO
 | GET | `/admin/customers?phone=` | Everything ordered from one phone (kept 30 days after an order ends), and what was paid. |
 | GET | `/admin/reports/sales?from=&to=` | Sales for up to 31 pickup days: takings (collected and paid), by day, hour, item and payment, cancellations, and collected-but-unpaid orders. |
 | GET | `/admin/reports/sales.csv?from=&to=&kind=orders\|items` | The same as a spreadsheet. No phone numbers. |
+| GET | `/admin/shop` | Settings, the week of opening hours, upcoming closures, and a version. |
+| PUT | `/admin/opening-hours` | `{ hours, updatedAt, confirm? }`. Booked orders that would fall outside the new hours are `409 ORDERS_AFFECTED`, until `confirm` is true. Nothing is cancelled for you. |
+| POST / DELETE | `/admin/closures`, `/admin/closures/:date` | Close or reopen a day (today or later). |
 | POST | `/admin/menu-groups` | `{ name, tagline }`. Goes last in both orders. |
 | PATCH | `/admin/menu-groups/:id` | `{ name?, tagline?, isActive?, updatedAt }`. Archiving a group with active items is `409 IN_USE`. |
 | POST | `/admin/menu-groups/:id/move` | `{ direction, list: "morning" or "afternoon" }`. |

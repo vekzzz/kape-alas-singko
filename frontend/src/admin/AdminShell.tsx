@@ -8,11 +8,12 @@ import { GroupsPage } from './GroupsPage';
 import { MenuPage } from './MenuPage';
 import { OrdersPage } from './OrdersPage';
 import { ReportsPage } from './ReportsPage';
+import { ShopPage } from './ShopPage';
 import { StaffPage } from './StaffPage';
 import { TodayPage } from './TodayPage';
 import { ADMIN_PAGES, useAdminPage, type AdminPage } from './useHashRoute';
 
-const LABELS: Record<AdminPage, string> = { today: 'Today', orders: 'Orders', reports: 'Reports', menu: 'Menu', groups: 'Groups & prices', staff: 'Staff', audit: 'Changes' };
+const LABELS: Record<AdminPage, string> = { today: 'Today', orders: 'Orders', reports: 'Reports', menu: 'Menu', groups: 'Groups & prices', shop: 'Hours', staff: 'Staff', audit: 'Changes' };
 
 export function AdminShell() {
   const page = useAdminPage();
@@ -58,6 +59,7 @@ export function AdminShell() {
         {page === 'reports' && <ReportsPage />}
         {page === 'menu' && <MenuPage />}
         {page === 'groups' && <GroupsPage />}
+        {page === 'shop' && <ShopPage />}
         {page === 'staff' && <StaffPage />}
         {page === 'audit' && <AuditPage />}
       </main>

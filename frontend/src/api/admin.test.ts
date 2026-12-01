@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auditPath, changeMyPassword, clearOrderPayment, fetchSalesCsv, fetchSalesReport, fetchAdminOrders, fetchCustomer, withQuery, createAdminStaff, createMenuGroup, fetchAudit, fetchToday, moveMenuGroup, resetAdminStaffPassword, updateAdminStaff, updateMenuGroup, updateOptionValue } from './admin';
+import { addClosure, auditPath, changeMyPassword, fetchAdminShop, removeClosure, saveOpeningHours, clearOrderPayment, fetchSalesCsv, fetchSalesReport, fetchAdminOrders, fetchCustomer, withQuery, createAdminStaff, createMenuGroup, fetchAudit, fetchToday, moveMenuGroup, resetAdminStaffPassword, updateAdminStaff, updateMenuGroup, updateOptionValue } from './admin';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -121,6 +121,29 @@ describe('admin api', () => {
   it('reports why a CSV was refused', async () => {
     stub(json({ error: { code: 'VALIDATION', message: 'Some details need another look.', fields: { to: 'Pick at most 31 days at a time' } } }, 400));
     await expect(fetchSalesCsv('tok', { from: '2026-01-01', to: '2026-11-02', kind: 'orders' })).rejects.toMatchObject({ status: 400, fields: { to: 'Pick at most 31 days at a time' } });
+  });
+
+  const shopBody = { name: 'Kapé', address: 'Naga', timezone: 'Asia/Manila', orderPrefix: 'A5-', slotMinutes: 15, minLeadMinutes: 10, acceptingOrders: true, openingHours: [{ weekday: 0, opensAt: '05:00', closesAt: '21:00', isClosed: false }], closures: [], updatedAt: '2026-11-28T01:00:00.000Z' };
+
+  it('reads and saves the hours, and adds and removes closures', async () => {
+    let fetchMock = stub(json(shopBody));
+    await expect(fetchAdminShop('tok')).resolves.toMatchObject({ slotMinutes: 15 });
+    expect(lastCall(fetchMock)[0]).toMatch(/\/api\/v1\/admin\/shop$/);
+
+    fetchMock = stub(json(shopBody));
+    await saveOpeningHours('tok', { hours: shopBody.openingHours, updatedAt: shopBody.updatedAt, confirm: true });
+    expect(lastCall(fetchMock)[1].method).toBe('PUT');
+    expect(lastCall(fetchMock)[0]).toMatch(/\/admin\/opening-hours$/);
+    expect(JSON.parse(String(lastCall(fetchMock)[1].body))).toMatchObject({ confirm: true });
+
+    fetchMock = stub(json(shopBody, 201));
+    await addClosure('tok', { date: '2026-12-25', reason: 'Christmas Day' });
+    expect(lastCall(fetchMock)[0]).toMatch(/\/admin\/closures$/);
+
+    fetchMock = stub(json(shopBody));
+    await removeClosure('tok', '2026-12-25');
+    expect(lastCall(fetchMock)[1].method).toBe('DELETE');
+    expect(lastCall(fetchMock)[0]).toMatch(/\/admin\/closures\/2026-12-25$/);
   });
 
   it('changes my own password', async () => {

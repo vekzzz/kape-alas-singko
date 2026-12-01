@@ -1,5 +1,6 @@
 export * from './admin.js';
 export * from './adminOrders.js';
+export * from './adminShop.js';
 export * from './common.js';
 export * from './menu.js';
 export * from './orders.js';

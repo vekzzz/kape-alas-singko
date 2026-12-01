@@ -1,12 +1,16 @@
 import {
   groupEditConflictDetailsSchema,
+  hoursEditConflictDetailsSchema,
   inUseDetailsSchema,
+  ordersAffectedDetailsSchema,
   itemEditConflictDetailsSchema,
   optionValueEditConflictDetailsSchema,
   staffEditConflictDetailsSchema,
   type AdminMenuGroup,
   type AdminMenuItem,
   type AdminOptionValue,
+  type AdminShopResponse,
+  type OrdersAffectedDetails,
   type AdminStaff,
 } from '@kape/contract';
 import { ApiRequestError } from '../api/client';
@@ -36,6 +40,20 @@ export function groupEditConflict(error: unknown): AdminMenuGroup | null {
 export function valueEditConflict(error: unknown): AdminOptionValue | null {
   if (!(error instanceof ApiRequestError) || error.code !== 'EDIT_CONFLICT') return null;
   const details = optionValueEditConflictDetailsSchema.safeParse(error.details);
+  return details.success ? details.data.current : null;
+}
+
+/** The booked orders a change to the hours or closures would leave outside opening time. */
+export function ordersAffected(error: unknown): OrdersAffectedDetails['orders'] | null {
+  if (!(error instanceof ApiRequestError) || error.code !== 'ORDERS_AFFECTED') return null;
+  const details = ordersAffectedDetailsSchema.safeParse(error.details);
+  return details.success ? details.data.orders : null;
+}
+
+/** The shop settings as they are now, when the server says someone else changed them first. */
+export function shopEditConflict(error: unknown): AdminShopResponse | null {
+  if (!(error instanceof ApiRequestError) || error.code !== 'EDIT_CONFLICT') return null;
+  const details = hoursEditConflictDetailsSchema.safeParse(error.details);
   return details.success ? details.data.current : null;
 }
 
