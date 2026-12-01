@@ -11,6 +11,8 @@ import {
   adminStaffCreateRequestSchema,
   adminStaffPatchRequestSchema,
   auditQuerySchema,
+  salesCsvQuerySchema,
+  salesReportQuerySchema,
   type AdminMenuGroupsResponse,
   type AdminMenuItemsResponse,
   type AdminResetPasswordResponse,
@@ -22,6 +24,7 @@ import { listAudit } from '../admin/auditView.js';
 import { createMenuGroup, moveMenuGroup, updateMenuGroup } from '../admin/groupsAdmin.js';
 import { createMenuItem, loadAdminMenu, moveMenuItem, updateMenuItem } from '../admin/menuAdmin.js';
 import { updateOptionValue } from '../admin/optionsAdmin.js';
+import { salesCsv, salesReport } from '../admin/reports.js';
 import { clearPayment, listAdminOrders, loadAdminOrder, loadCustomerOrders } from '../admin/ordersAdmin.js';
 import { PUBLIC_ID_PATTERN } from '../orders/orderNumber.js';
 import { ITEM_ID_PATTERN } from '../admin/slug.js';
@@ -144,6 +147,16 @@ export function createAdminRouter({ db, now }: AdminRouterOptions) {
 
   router.get('/customers', async (req, res) => {
     res.json(await loadCustomerOrders(db, parseOrThrow(adminCustomerQuerySchema, req.query)));
+  });
+
+  router.get('/reports/sales', async (req, res) => {
+    res.json(await salesReport(db, parseOrThrow(salesReportQuerySchema, req.query)));
+  });
+
+  router.get('/reports/sales.csv', async (req, res) => {
+    const { from, to, kind } = parseOrThrow(salesCsvQuerySchema, req.query);
+    const { filename, body } = await salesCsv(db, { from, to }, kind);
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` }).send(body);
   });
 
   router.get('/audit', async (req, res) => {

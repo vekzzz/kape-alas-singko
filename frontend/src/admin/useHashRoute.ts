@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export const ADMIN_PAGES = ['today', 'orders', 'menu', 'groups', 'staff', 'audit'] as const;
+export const ADMIN_PAGES = ['today', 'orders', 'reports', 'menu', 'groups', 'staff', 'audit'] as const;
 export type AdminPage = (typeof ADMIN_PAGES)[number];
 
 /** `#/staff` is the staff page. Anything unknown, or nothing, is the Today page. */

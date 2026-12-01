@@ -785,3 +785,35 @@ legend {
   display: grid;
   gap: 6px;
 }
+
+/* ---------- Reports ---------- */
+
+.table.compact th,
+.table.compact td {
+  padding: 6px 10px;
+}
+.table.compact th {
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bar {
+  display: block;
+  width: 100%;
+  min-width: 80px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ink);
+}

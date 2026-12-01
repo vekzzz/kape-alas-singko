@@ -39,7 +39,7 @@ Everything under `/api/v1/staff` except login needs `Authorization: Bearer <toke
 
 ### Admin (managers only)
 
-Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slices 1 to 5 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
+Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FORBIDDEN`. Slices 1 to 6 of the admin (see "Admin build order" in [docs/api.md](../docs/api.md)) has:
 
 | Method | Path | What |
 | --- | --- | --- |
@@ -55,6 +55,8 @@ Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FO
 | GET | `/admin/orders/:publicId` | One order with its history, each step with who made it. |
 | DELETE | `/admin/orders/:publicId/payment` | Clears a payment marked by mistake. Audited. |
 | GET | `/admin/customers?phone=` | Everything ordered from one phone (kept 30 days after an order ends), and what was paid. |
+| GET | `/admin/reports/sales?from=&to=` | Sales for up to 31 pickup days: takings (collected and paid), by day, hour, item and payment, cancellations, and collected-but-unpaid orders. |
+| GET | `/admin/reports/sales.csv?from=&to=&kind=orders\|items` | The same as a spreadsheet. No phone numbers. |
 | POST | `/admin/menu-groups` | `{ name, tagline }`. Goes last in both orders. |
 | PATCH | `/admin/menu-groups/:id` | `{ name?, tagline?, isActive?, updatedAt }`. Archiving a group with active items is `409 IN_USE`. |
 | POST | `/admin/menu-groups/:id/move` | `{ direction, list: "morning" or "afternoon" }`. |

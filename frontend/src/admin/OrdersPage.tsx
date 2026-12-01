@@ -10,7 +10,7 @@ import { useStaffCall } from '../staff/useStaffCall';
 import { adminErrorMessage } from './adminErrors';
 import { formatCentavos, formatWhen } from './format';
 
-const REASON_LABELS: Record<CancelReason, string> = {
+export const REASON_LABELS: Record<CancelReason, string> = {
   sold_out: 'We ran out',
   customer_request: 'Customer asked',
   no_show: 'No-show',

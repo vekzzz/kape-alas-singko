@@ -49,6 +49,18 @@ export function apiGet<T>(path: string, schema: Parser<T>, signal?: AbortSignal,
 }
 
 /** `body` is sent as JSON. Pass `Idempotency-Key` in `headers` for anything that creates something. */
+/** A reply that is not JSON, such as a CSV file. */
+export async function apiText(path: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<string> {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const response = await fetch(`${API_URL}${path}`, { headers, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+  if (!response.ok) {
+    const reply: unknown = await response.json().catch(() => null);
+    const error = reply && typeof reply === 'object' && 'error' in reply ? (reply as { error?: { code?: string; message?: string; fields?: Record<string, string> } }).error : undefined;
+    throw new ApiRequestError(error?.message ?? `The server answered ${response.status}`, response.status, error?.code, { fields: error?.fields });
+  }
+  return response.text();
+}
+
 export function apiPost<T>(path: string, schema: Parser<T>, body?: unknown, headers?: Record<string, string>): Promise<T> {
   return request(path, schema, { method: 'POST', body: body ?? {}, headers });
 }

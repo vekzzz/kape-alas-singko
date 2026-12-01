@@ -14,6 +14,7 @@ import {
   adminStaffSchema,
   adminTodayResponseSchema,
   auditResponseSchema,
+  salesReportSchema,
   type AdminMenuGroupCreateRequest,
   type AdminOrdersQuery,
   type AdminMenuGroupPatchRequest,
@@ -24,8 +25,10 @@ import {
   type MenuOrder,
   type AdminStaffPatchRequest,
   type AuditQuery,
+  type SalesCsvQuery,
+  type SalesReportQuery,
 } from '@kape/contract';
-import { apiDelete, apiGet, apiPatch, apiPost } from './client';
+import { apiDelete, apiGet, apiPatch, apiPost, apiText } from './client';
 
 const asIs = { parse: (data: unknown) => data };
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -108,6 +111,15 @@ export function fetchAdminOrder(token: string, publicId: string, signal?: AbortS
 /** Clears a payment that was marked by mistake. */
 export function clearOrderPayment(token: string, publicId: string) {
   return apiDelete(`${ADMIN}/orders/${encodeURIComponent(publicId)}/payment`, adminOrderSchema, auth(token));
+}
+
+export function fetchSalesReport(token: string, query: SalesReportQuery, signal?: AbortSignal) {
+  return apiGet(withQuery(`${ADMIN}/reports/sales`, query), salesReportSchema, signal, auth(token));
+}
+
+/** The CSV as text, for the page to hand to the browser as a download (the token is a header, so a plain link cannot do it). */
+export function fetchSalesCsv(token: string, query: SalesCsvQuery, signal?: AbortSignal) {
+  return apiText(withQuery(`${ADMIN}/reports/sales.csv`, query), auth(token), signal);
 }
 
 export function fetchCustomer(token: string, phone: string, signal?: AbortSignal) {

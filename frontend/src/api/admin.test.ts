@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auditPath, changeMyPassword, clearOrderPayment, fetchAdminOrders, fetchCustomer, withQuery, createAdminStaff, createMenuGroup, fetchAudit, fetchToday, moveMenuGroup, resetAdminStaffPassword, updateAdminStaff, updateMenuGroup, updateOptionValue } from './admin';
+import { auditPath, changeMyPassword, clearOrderPayment, fetchSalesCsv, fetchSalesReport, fetchAdminOrders, fetchCustomer, withQuery, createAdminStaff, createMenuGroup, fetchAudit, fetchToday, moveMenuGroup, resetAdminStaffPassword, updateAdminStaff, updateMenuGroup, updateOptionValue } from './admin';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -104,6 +104,23 @@ describe('admin api', () => {
     await expect(clearOrderPayment('tok', order.publicId)).resolves.toMatchObject({ paymentMethod: null });
     expect(lastCall(fetchMock)[1].method).toBe('DELETE');
     expect(lastCall(fetchMock)[0]).toMatch(/\/orders\/k+\/payment$/);
+  });
+
+  it('asks for a sales report, and for a CSV as text', async () => {
+    let fetchMock = stub(json({ from: '2026-11-01', to: '2026-11-02', orders: 0, revenueCentavos: 0, unpaidCollected: [], cancelled: [], byPayment: [], byItem: [], byHour: [], byDay: [] }));
+    await expect(fetchSalesReport('tok', { from: '2026-11-01', to: '2026-11-02' })).resolves.toMatchObject({ orders: 0 });
+    expect(lastCall(fetchMock)[0]).toContain('/api/v1/admin/reports/sales?from=2026-11-01&to=2026-11-02');
+
+    fetchMock = vi.fn().mockResolvedValue(new Response('Item,Quantity\r\nLatte,3\r\n', { status: 200, headers: { 'Content-Type': 'text/csv' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchSalesCsv('tok', { from: '2026-11-01', to: '2026-11-02', kind: 'items' })).resolves.toBe('Item,Quantity\r\nLatte,3\r\n');
+    expect(lastCall(fetchMock)[0]).toContain('/reports/sales.csv?from=2026-11-01&to=2026-11-02&kind=items');
+    expect(lastCall(fetchMock)[1].headers).toMatchObject({ Authorization: 'Bearer tok' });
+  });
+
+  it('reports why a CSV was refused', async () => {
+    stub(json({ error: { code: 'VALIDATION', message: 'Some details need another look.', fields: { to: 'Pick at most 31 days at a time' } } }, 400));
+    await expect(fetchSalesCsv('tok', { from: '2026-01-01', to: '2026-11-02', kind: 'orders' })).rejects.toMatchObject({ status: 400, fields: { to: 'Pick at most 31 days at a time' } });
   });
 
   it('changes my own password', async () => {

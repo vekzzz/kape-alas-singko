@@ -265,13 +265,13 @@ Managers change order status with the board's `POST /staff/orders/:publicId/stat
 
 ### Reports
 
-`GET /admin/reports/sales?from=2026-11-01&to=2026-11-28` (at most 31 business days, computed live):
+`GET /admin/reports/sales?from=2026-11-01&to=2026-11-28` (shop-local pickup days, both included, at most 31 days, worked out live from the orders):
 
 ```json
 {
   "from": "2026-11-01", "to": "2026-11-28",
   "orders": 640, "revenueCentavos": 11520000,
-  "unpaidCollected": [{ "publicId": "…", "number": "A5-K7P", "businessDate": "2026-11-27", "totalCentavos": 17000 }],
+  "unpaidCollected": [{ "publicId": "…", "number": "A5-K7P", "businessDate": "2026-11-27", "name": "Maria", "totalCentavos": 17000 }],
   "cancelled": [{ "reason": "no_show", "count": 6 }],
   "byPayment": [{ "method": "cash", "orders": 400, "revenueCentavos": 7000000 }, { "method": "gcash", "orders": 236, "revenueCentavos": 4520000 }],
   "byItem": [{ "itemId": "latte", "name": "Latte", "quantity": 210, "revenueCentavos": 3990000 }],
@@ -280,9 +280,19 @@ Managers change order status with the board's `POST /staff/orders/:publicId/stat
 }
 ```
 
-Revenue is `collected` and paid. `byItem` groups by `menu_item_id` and uses the current name (the snapshot name for items no longer on the menu). `byHour` is the Manila hour of `pickup_at`.
+- `orders` is orders that were not cancelled, whatever their state.
+- `revenueCentavos` is **collected and paid** orders. `byPayment`, `byItem`, `byHour` and `byDay` use the same orders, so each adds up to `revenueCentavos`.
+- `unpaidCollected` (up to 100, newest first) is collected orders nobody marked paid. They are not in the takings.
+- `byItem` is best sellers first, with the item's current name. An item that is off the menu (no id) is listed under the name it sold as.
+- `byHour` is the shop-local hour of **pickup**, for hours that had sales. `byDay` has a row for every day in the range.
+- A range over 31 days, backwards, or with a bad date is `400 VALIDATION`.
 
-`GET /admin/reports/sales.csv?from=…&to=…&kind=orders|items` returns `text/csv` with a `Content-Disposition` filename. `orders`: one row per order (date, number, type, name, pickup, status, cancel reason, total, method, paid at). `items`: one row per item (item, quantity, revenue). Money in pesos with two decimals. The admin downloads it with `fetch` and a blob, since the token is a header.
+`GET /admin/reports/sales.csv?from=…&to=…&kind=orders|items` returns `text/csv` (UTF-8 with a byte order mark so Excel reads it) as `sales-<kind>-<from>_<to>.csv`.
+
+- `orders`: one row per order (every status) with date, number, type, name, pickup, status, cancel reason, total, payment method and paid time. Times are shop-local. **No phone numbers.**
+- `items`: one row per best-seller line: item, quantity, revenue.
+- Money is pesos with two decimals. A cell that starts with `=`, `+`, `-` or `@` gets a leading apostrophe, so a customer's name cannot run as a formula in a spreadsheet.
+- The admin downloads it with `fetch` and a blob, since the token is a header and a plain link cannot send it.
 
 ### Shop hours and closures
 
@@ -351,7 +361,7 @@ Branch `feature/admin`, cut from `feature/deploy`. The migration only adds colum
 3. **Menu groups and option prices.** Menu groups (add, rename, morning and afternoon order, archive rule) and the price and label of the existing option choices. (Done.) Creating, archiving and reordering option groups and choices is moved to a later slice, 3b, after the customer app is made to draw any option.
 4. **Stock.** `stock_quantity`, the order-time decrement and cancel restore, `NOT_ENOUGH_STOCK`, the board's count control, "Only N left" on the menu. (Done.)
 5. **Orders and customers.** History with filters, search and cursor, order detail, customer lookup by phone, undo payment, `shop_closed`. (Done.)
-6. **Reports.** Sales report, the two CSV exports.
+6. **Reports.** Sales report, the two CSV exports. (Done.)
 7. **Hours and closures.** Weekly hours and closures with `ORDERS_AFFECTED`.
 
 The first manager in production comes from `npm run staff:create -- --role manager`.
