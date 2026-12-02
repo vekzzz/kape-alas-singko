@@ -47,7 +47,7 @@ Everything under `/api/v1/admin` needs a manager's token; a barista gets `403 FO
 | GET | `/admin/staff` | Every account. |
 | POST | `/admin/staff` | `{ name, email, role }`. Makes a random password and returns it once. |
 | PATCH | `/admin/staff/:id` | `{ name?, email?, role?, isActive?, updatedAt }`. A stale `updatedAt` is `409 EDIT_CONFLICT`; switching off ends their sessions; you can't switch off or demote yourself, and the last active manager stays (`409 LAST_MANAGER`). |
-| POST | `/admin/staff/:id/reset-password` | A new random password, returned once. Signs them out everywhere. |
+| POST | `/admin/staff/:id/reset-password` | Optional `{ password }` (10+ characters) sets that exact password; without it the server makes a random one. Replies `{ password }` once and signs them out everywhere. |
 | GET | `/admin/menu` | Groups, options and every item, archived ones too, each with its `updatedAt`. |
 | POST | `/admin/menu-items` | Adds an item at the end of its group; the id is made from the name. |
 | PATCH | `/admin/menu-items/:id` | Any item field plus `updatedAt` (stale is `409 EDIT_CONFLICT`). `isActive: false` archives, `true` restores. |

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { staffRoleSchema } from './common.js';
+import { MIN_PASSWORD_LENGTH } from './staff.js';
 
 // ---------------------------------------------------------------------------
 // Staff accounts
@@ -48,6 +49,15 @@ export const adminStaffPatchRequestSchema = z
   })
   .refine((patch) => patch.name !== undefined || patch.email !== undefined || patch.role !== undefined || patch.isActive !== undefined, 'Nothing to change');
 export type AdminStaffPatchRequest = z.input<typeof adminStaffPatchRequestSchema>;
+
+/**
+ * Body of a password reset. Leave `password` out and the server makes a random one; send it and the account gets
+ * exactly that. Either way the answer carries the new password and the person is signed out everywhere.
+ */
+export const adminResetPasswordRequestSchema = z.object({
+  password: z.string().min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters`).max(200).optional(),
+});
+export type AdminResetPasswordRequest = z.infer<typeof adminResetPasswordRequestSchema>;
 
 export const adminResetPasswordResponseSchema = z.object({ password: z.string() });
 export type AdminResetPasswordResponse = z.infer<typeof adminResetPasswordResponseSchema>;

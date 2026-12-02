@@ -205,7 +205,7 @@ Revenue counts `collected` orders that are paid, by business date. `open` is `re
 | `GET /admin/staff` | Everyone, active or not: `id, name, email, role, isActive, createdAt, updatedAt`. |
 | `POST /admin/staff` `{ name, email, role }` | Creates the account with a random password. Replies `{ staff, password }`; the password is shown once and never stored in plain text. |
 | `PATCH /admin/staff/:id` `{ name?, email?, role?, isActive?, updatedAt }` | Email is lower-cased and unique. `isActive: false` revokes every session at once. `LAST_MANAGER` guards the last manager and yourself. |
-| `POST /admin/staff/:id/reset-password` | New random password, replies `{ password }` once, revokes that person's sessions. Audited as `reset_password` without the value. |
+| `POST /admin/staff/:id/reset-password` | Body `{ password? }`: the manager's chosen password (10+ characters), or a random one when left out. Replies `{ password }` once, revokes that person's sessions. Audited as `reset_password` without the value. |
 
 ### Menu
 

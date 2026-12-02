@@ -44,6 +44,13 @@ describe('admin api', () => {
     const fetchMock = stub(json({ password: 'new-one-time-password' }));
     await expect(resetAdminStaffPassword('tok', 2)).resolves.toEqual({ password: 'new-one-time-password' });
     expect(lastCall(fetchMock)[0]).toMatch(/\/api\/v1\/admin\/staff\/2\/reset-password$/);
+    expect(JSON.parse(lastCall(fetchMock)[1].body as string)).toEqual({});
+  });
+
+  it('sets a password the manager chose', async () => {
+    const fetchMock = stub(json({ password: 'a manager picked this' }));
+    await expect(resetAdminStaffPassword('tok', 2, 'a manager picked this')).resolves.toEqual({ password: 'a manager picked this' });
+    expect(JSON.parse(lastCall(fetchMock)[1].body as string)).toEqual({ password: 'a manager picked this' });
   });
 
   it('puts only the filters that are set into the audit address', () => {
