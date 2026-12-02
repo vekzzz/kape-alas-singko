@@ -10,6 +10,7 @@ import {
   adminMoveRequestSchema,
   adminOptionValuePatchRequestSchema,
   adminOrdersQuerySchema,
+  adminResetPasswordRequestSchema,
   adminStaffCreateRequestSchema,
   adminStaffPatchRequestSchema,
   auditQuerySchema,
@@ -91,7 +92,9 @@ export function createAdminRouter({ db, now }: AdminRouterOptions) {
   });
 
   router.post('/staff/:id/reset-password', async (req, res) => {
-    const body: AdminResetPasswordResponse = await resetStaffPassword(db, staffOf(res).id, idFrom(req.params.id), now());
+    // An empty POST (no body at all) still means "make a random one".
+    const { password } = parseOrThrow(adminResetPasswordRequestSchema, req.body ?? {});
+    const body: AdminResetPasswordResponse = await resetStaffPassword(db, staffOf(res).id, idFrom(req.params.id), now(), password);
     res.json(body);
   });
 
