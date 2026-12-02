@@ -1,0 +1,2 @@
+ALTER TABLE "menu_items" ADD COLUMN "stock_quantity" smallint;--> statement-breakpoint
+ALTER TABLE "menu_items" ADD CONSTRAINT "menu_items_stock_check" CHECK ("menu_items"."stock_quantity" is null or "menu_items"."stock_quantity" between 0 and 999);
