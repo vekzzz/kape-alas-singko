@@ -53,8 +53,9 @@ export function updateAdminStaff(token: string, id: number, request: AdminStaffP
   return apiPatch(`${ADMIN}/staff/${id}`, adminStaffSchema, request, auth(token));
 }
 
-export function resetAdminStaffPassword(token: string, id: number) {
-  return apiPost(`${ADMIN}/staff/${id}/reset-password`, adminResetPasswordResponseSchema, {}, auth(token));
+/** Without `password` the server makes a random one. With it, the account gets exactly that password. */
+export function resetAdminStaffPassword(token: string, id: number, password?: string) {
+  return apiPost(`${ADMIN}/staff/${id}/reset-password`, adminResetPasswordResponseSchema, password === undefined ? {} : { password }, auth(token));
 }
 
 export function fetchAdminMenu(token: string, signal?: AbortSignal) {

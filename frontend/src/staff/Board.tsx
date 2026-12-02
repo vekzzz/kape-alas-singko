@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChangePassword } from '../admin/ChangePassword';
 import { logoutStaff } from '../api/staff';
 import { useNow } from '../hooks/useNow';
 import { formatTime, manilaMinutes } from '../lib/time';
@@ -30,6 +31,7 @@ export function Board() {
   const now = useNow();
   const [started, setStarted] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
   useEffect(() => {
@@ -76,11 +78,16 @@ export function Board() {
           <button type="button" className="link-btn" onClick={() => (playNewOrderChime() ? undefined : void unlockAudio().then(playNewOrderChime))}>
             Test sound
           </button>
+          <button type="button" className="link-btn" onClick={() => setChangingPassword((open) => !open)} aria-expanded={changingPassword}>
+            Change password
+          </button>
           <button type="button" className="link-btn" onClick={leave}>
             Sign out
           </button>
         </div>
       </header>
+
+      {changingPassword && <ChangePassword onDone={() => setChangingPassword(false)} />}
 
       <div className="board-controls">
         <PauseOrders notify={notify} />

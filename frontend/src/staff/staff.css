@@ -232,6 +232,35 @@ a {
   font-weight: 500;
 }
 
+/* "Change my password", shared with the admin. */
+section.panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+section.panel h2 {
+  font-size: 1.25rem;
+}
+.form-grid {
+  display: grid;
+  gap: 12px;
+  max-width: 440px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.notice {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.notice-ok {
+  background: var(--ready-bg);
+  color: var(--ready);
+}
+
 /* ---------- Board ---------- */
 
 .board {

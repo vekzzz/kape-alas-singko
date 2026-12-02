@@ -302,6 +302,42 @@ describe('POST /api/v1/admin/staff/:id/reset-password', () => {
   it('says 404 for an unknown account', async () => {
     expect((await admin.post('/staff/9999/reset-password')).status).toBe(404);
   });
+
+  it('sets the password the manager chose, signs the person out and keeps the value out of the log', async () => {
+    const chosen = 'a manager picked this';
+    const res = await admin.post(`/staff/${anaId}/reset-password`, { password: chosen });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ password: chosen });
+
+    expect((await as(baristaToken, request(app).get('/api/v1/staff/me'))).status).toBe(401);
+    expect((await request(app).post('/api/v1/staff/login').send({ email: 'ana@example.com', password: PASSWORD })).status).toBe(401);
+    expect(await login('ana@example.com', chosen)).toBeTruthy();
+
+    const entries = await db.select().from(auditLog);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ staffId: bossId, entity: 'staff', entityId: String(anaId), action: 'reset_password', before: null, after: null });
+    expect(JSON.stringify(entries)).not.toContain(chosen);
+  });
+
+  it('turns down a chosen password that is too short, and leaves the old one working', async () => {
+    const res = await admin.post(`/staff/${anaId}/reset-password`, { password: 'short' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION');
+    expect(await login('ana@example.com')).toBeTruthy();
+    expect(await db.select().from(auditLog)).toHaveLength(0);
+  });
+
+  it('still makes a random password when the POST has no body at all', async () => {
+    const res = await as(bossToken, request(app).post(`/api/v1/admin/staff/${anaId}/reset-password`));
+    expect(res.status).toBe(200);
+    expect(await login('ana@example.com', (res.body as { password: string }).password)).toBeTruthy();
+  });
+
+  it("does not let a barista set someone else's password", async () => {
+    const res = await admin.post(`/staff/${bossId}/reset-password`, { password: 'a manager picked this' }, baristaToken);
+    expect(res.status).toBe(403);
+    expect(await login('boss@example.com')).toBeTruthy();
+  });
 });
 
 describe('POST /api/v1/staff/me/password', () => {

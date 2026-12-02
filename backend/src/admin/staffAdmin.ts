@@ -125,10 +125,13 @@ export async function updateStaffAccount(db: Database, actorId: number, id: numb
   }
 }
 
-/** Gives someone a new random password and signs them out everywhere. The password is not kept in the audit log. */
-export async function resetStaffPassword(db: Database, actorId: number, id: number, now: Date): Promise<{ password: string }> {
+/**
+ * Gives someone a new password, the one the manager chose or a random one, and signs them out everywhere.
+ * The password is not kept in the audit log.
+ */
+export async function resetStaffPassword(db: Database, actorId: number, id: number, now: Date, chosen?: string): Promise<{ password: string }> {
   if (id === actorId) throw new HttpError(400, 'VALIDATION', 'Use "Change my password" for your own account.');
-  const password = generatePassword();
+  const password = chosen ?? generatePassword();
   const passwordHash = await hashPassword(password);
 
   await db.transaction(async (tx) => {

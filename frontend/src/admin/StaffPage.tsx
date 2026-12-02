@@ -1,4 +1,4 @@
-import { STAFF_ROLES, type AdminStaff, type AdminStaffListResponse, type StaffRole } from '@kape/contract';
+import { MIN_PASSWORD_LENGTH, STAFF_ROLES, type AdminStaff, type AdminStaffListResponse, type StaffRole } from '@kape/contract';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { createAdminStaff, fetchAdminStaff, resetAdminStaffPassword, updateAdminStaff } from '../api/admin';
@@ -91,7 +91,7 @@ function NewStaffForm({ onCreated }: { onCreated: (reveal: Reveal) => void }) {
   );
 }
 
-type Mode = 'view' | 'edit' | 'confirm-off' | 'confirm-reset';
+type Mode = 'view' | 'edit' | 'confirm-off' | 'confirm-reset' | 'set-password';
 
 type StaffRowProps = {
   member: AdminStaff;
@@ -107,6 +107,9 @@ function StaffRow({ member, isMe, onChanged, onReveal }: StaffRowProps) {
   const [email, setEmail] = useState(member.email);
   const [role, setRole] = useState<StaffRole>(member.role);
   const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [newPasswordAgain, setNewPasswordAgain] = useState('');
 
   const finish = (account: AdminStaff) => {
     onChanged(account);
@@ -138,6 +141,7 @@ function StaffRow({ member, isMe, onChanged, onReveal }: StaffRowProps) {
     onSuccess: ({ password }) => {
       setMode('view');
       setProblem(null);
+      setNotice(null);
       onReveal({ heading: 'New password', name: member.name, email: member.email, password });
     },
     onError: (error) => {
@@ -146,7 +150,37 @@ function StaffRow({ member, isMe, onChanged, onReveal }: StaffRowProps) {
     },
   });
 
-  const busy = update.isPending || reset.isPending;
+  // The manager typed this one, so there is nothing to reveal: just say it worked.
+  const setChosen = useMutation({
+    mutationFn: (password: string) => call((token) => resetAdminStaffPassword(token, member.id, password)),
+    onSuccess: () => {
+      setNewPassword('');
+      setNewPasswordAgain('');
+      setMode('view');
+      setProblem(null);
+      setNotice(`Password set for ${member.name}. They were signed out everywhere and can sign in with the new one now.`);
+    },
+    onError: (error) => setProblem(adminErrorMessage(error)),
+  });
+
+  const busy = update.isPending || reset.isPending || setChosen.isPending;
+
+  const startSetPassword = () => {
+    setNewPassword('');
+    setNewPasswordAgain('');
+    setProblem(null);
+    setNotice(null);
+    setMode('set-password');
+  };
+
+  const saveChosen = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    if (newPassword.length < MIN_PASSWORD_LENGTH) return setProblem(`Use at least ${MIN_PASSWORD_LENGTH} characters for the new password.`);
+    if (newPassword !== newPasswordAgain) return setProblem('The new password and the repeat do not match.');
+    setProblem(null);
+    setChosen.mutate(newPassword);
+  };
   const startEdit = () => {
     setName(member.name);
     setEmail(member.email);
@@ -202,9 +236,14 @@ function StaffRow({ member, isMe, onChanged, onReveal }: StaffRowProps) {
             </div>
           </div>
 
-          {problem && (
+          {problem && mode !== 'set-password' && (
             <p className="form-error" role="alert">
               {problem}
+            </p>
+          )}
+          {notice && mode === 'view' && (
+            <p className="notice notice-ok" role="status">
+              {notice}
             </p>
           )}
 
@@ -250,16 +289,56 @@ function StaffRow({ member, isMe, onChanged, onReveal }: StaffRowProps) {
 
           {mode === 'confirm-reset' && (
             <div className="confirm" role="alert">
-              <p>Make a new password for {member.name}? Their old one stops working and they are signed out everywhere.</p>
+              <p>Give {member.name} a new password? Their old one stops working and they are signed out everywhere.</p>
               <div className="actions">
                 <button type="button" className="btn btn-danger" onClick={() => reset.mutate()} disabled={busy}>
-                  {reset.isPending ? 'Resetting…' : 'Yes, reset it'}
+                  {reset.isPending ? 'Resetting…' : 'Yes, make a random one'}
+                </button>
+                <button type="button" className="btn btn-quiet" onClick={startSetPassword} disabled={busy}>
+                  Type one instead
                 </button>
                 <button type="button" className="btn btn-quiet" onClick={() => setMode('view')} disabled={busy}>
                   Cancel
                 </button>
               </div>
             </div>
+          )}
+
+          {mode === 'set-password' && (
+            <form className="form-grid" onSubmit={saveChosen} aria-label={`Set a password for ${member.name}`} aria-busy={busy}>
+              <p className="muted">
+                {member.name} is signed out everywhere and signs in again with this password. Tell it to them in person or in a private message.
+              </p>
+              <label className="field">
+                <span>New password</span>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  autoComplete="new-password"
+                  minLength={MIN_PASSWORD_LENGTH}
+                  required
+                  autoFocus
+                />
+              </label>
+              <label className="field">
+                <span>New password again</span>
+                <input type="password" value={newPasswordAgain} onChange={(event) => setNewPasswordAgain(event.target.value)} autoComplete="new-password" required />
+              </label>
+              {problem && (
+                <p className="form-error" role="alert">
+                  {problem}
+                </p>
+              )}
+              <div className="actions">
+                <button type="submit" className="btn btn-danger" disabled={busy}>
+                  {setChosen.isPending ? 'Setting…' : 'Set password'}
+                </button>
+                <button type="button" className="btn btn-quiet" onClick={() => setMode('view')} disabled={busy}>
+                  Cancel
+                </button>
+              </div>
+            </form>
           )}
         </>
       )}
